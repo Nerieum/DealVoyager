@@ -4,7 +4,7 @@ import {
   REST,
   Routes,
   Interaction,
-  TextChannel,
+  PermissionFlagsBits,
   MessageFlags,
   Events,
 } from "discord.js";
@@ -30,6 +30,12 @@ export const initDiscordBot = async () => {
       name: "deal-setup",
       description:
         "Configure ce salon pour recevoir les alertes des forfaits Deal Voyager",
+      default_member_permissions: PermissionFlagsBits.ManageGuild.toString(),
+    },
+    {
+      name: "deal-stop",
+      description: "Arrête les alertes Deal Voyager dans ce salon",
+      default_member_permissions: PermissionFlagsBits.ManageGuild.toString(),
     },
   ];
 
@@ -57,7 +63,7 @@ export const initDiscordBot = async () => {
   discordClient.on("interactionCreate", async (interaction: Interaction) => {
     if (!interaction.isChatInputCommand()) return;
 
-    if (interaction.commandName === "deal-setup") {
+    if (["deal-setup", "deal-stop"].includes(interaction.commandName)) {
       const channelId = interaction.channelId;
       const guildId = interaction.guildId;
 
@@ -89,6 +95,18 @@ export const initDiscordBot = async () => {
       }
 
       try {
+        if (interaction.commandName === "deal-stop") {
+          const { count } = await prisma.discordSubscription.deleteMany({
+            where: { guildId, channelId },
+          });
+          await interaction.editReply(
+            count > 0
+              ? "✅ Ce salon ne recevra plus les alertes."
+              : "Ce salon ne recevait pas les alertes.",
+          );
+          return;
+        }
+
         await prisma.discordSubscription.upsert({
           where: {
             guildId_channelId: { guildId, channelId },
@@ -98,7 +116,7 @@ export const initDiscordBot = async () => {
         });
 
         await interaction.editReply(
-          "✅ Ce salon recevra désormais les alertes de nouveaux forfaits !",
+          "✅ Ce salon recevra les nouveaux forfaits et les changements de prix. `/deal-stop` pour arrêter.",
         );
       } catch (e) {
         console.error(

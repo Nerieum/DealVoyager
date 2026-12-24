@@ -28,6 +28,8 @@ model MobilePlan {
   url         String?  // Lien vers l'offre
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  lastSeenAt  DateTime @default(now()) // Dernière collecte où l'offre a été lue
+  pending     Json?    // Valeurs douteuses en attente de confirmation (voir quality.ts)
 
   @@unique([operator, planName, network])
   @@index([score])

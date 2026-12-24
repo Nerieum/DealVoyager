@@ -1,6 +1,6 @@
 import { load } from 'cheerio';
 import type { ScrapedPlan, ScraperConfig } from './types';
-import { extractFeesFromText, extractVisibleTextFromHtml } from './utils';
+import { extractFeesFromText } from './utils';
 
 function extractLebaraFees(text: string) {
   const fees = extractFeesFromText(text);
@@ -126,9 +126,6 @@ export function parseLebaraText(rawText: string): ScrapedPlan[] {
 function bestOf(...candidates: ScrapedPlan[][]) {
   return candidates.reduce((best, plans) => (plans.length > best.length ? plans : best), [] as ScrapedPlan[]);
 }
-
-export const lebaraHtmlScrapeLogic: NonNullable<ScraperConfig['htmlScrapeFunction']> = (html) =>
-  bestOf(parseLebaraText(extractVisibleTextFromHtml(html)), parseLebaraStructuredData(html));
 
 export const lebaraScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) => {
   try {

@@ -20,6 +20,7 @@ export const operatorBrands: Record<string, OperatorBrand> = {
   Lebara: { color: "#2d29dc", logo: "/operators/lebara.svg" },
   Lycamobile: { color: "#00d473", logo: "/operators/lyca.png" },
   Prixtel: { color: "#545fff", logo: "/operators/prixtel.svg" },
+  "Réglo Mobile": { color: "#0066b3", logo: "/operators/reglo.svg" },
   TeleCoop: { color: "#00d566", logo: "/operators/telecoop.svg" },
   "Akeo Telecom": { color: "#91d6d2", logo: "/operators/akeo.svg" },
   Nordnet: { color: "#ff6c00", logo: "/operators/nordnet.svg" },

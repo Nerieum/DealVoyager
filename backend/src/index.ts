@@ -31,7 +31,8 @@ app.use(
   }),
 );
 
-app.use(express.json());
+app.disable("x-powered-by");
+app.use(express.json({ limit: "10kb" }));
 
 // Routes de l'API
 app.use("/api/v1", scrapeRouter);

@@ -21,39 +21,132 @@ export function getEffectiveFee(
   );
 }
 
+/** Montant retenu quand un opérateur ne publie pas un frais (valeurs courantes du marché). */
+export const ESTIMATED_FEES: Record<FeeField, number> = {
+  simPrice: 10,
+  activationPrice: 0,
+  cancellationPrice: 5,
+};
+
+export interface AnnualCost {
+  total: number;
+  /** Frais inconnus, remplacés par leur estimation. */
+  estimated: FeeField[];
+}
+
+export function getAnnualCost(
+  monthlyPrice: number,
+  fees: Record<FeeField, number | null>,
+): AnnualCost {
+  return {
+    total:
+      monthlyPrice * 12 +
+      feeFields.reduce(
+        (total, field) => total + (fees[field] ?? ESTIMATED_FEES[field]),
+        0,
+      ),
+    estimated: feeFields.filter((field) => fees[field] == null),
+  };
+}
+
+export const isFairplayOperator = (
+  operatorName: string,
+  operators: OperatorSettings[],
+) =>
+  operators.find((operator) => operator.operatorName === operatorName)
+    ?.isFairplay ?? true;
+
+export interface DealFilters {
+  minimumData: number;
+  networks: string[];
+  only5G: boolean;
+  minimumEuData: number;
+  hideLikelyIncreases: boolean;
+}
+
+export const allNetworks = ["Orange", "Bouygues", "SFR", "Free"];
+export const euDataSteps = [0, 10, 20, 30];
+
+export const defaultFilters = (): DealFilters => ({
+  minimumData: 20,
+  networks: [...allNetworks],
+  only5G: false,
+  minimumEuData: 0,
+  hideLikelyIncreases: false,
+});
+
+/** Lit les filtres d'une adresse partagée ; toute valeur inattendue est ignorée. */
+export function filtersFromQuery(query: Record<string, unknown>): DealFilters {
+  const filters = defaultFilters();
+  const minimumData = Number(query.go);
+  if (
+    typeof query.go === "string" &&
+    query.go !== "" &&
+    Number.isInteger(minimumData) &&
+    minimumData >= 0 &&
+    minimumData <= 500
+  )
+    filters.minimumData = minimumData;
+  if (typeof query.reseaux === "string") {
+    const requested = query.reseaux.toLowerCase().split(",");
+    const networks = allNetworks.filter((network) =>
+      requested.includes(network.toLowerCase()),
+    );
+    if (networks.length) filters.networks = networks;
+  }
+  filters.only5G = query["5g"] === "1";
+  if (euDataSteps.includes(Number(query.ue)))
+    filters.minimumEuData = Number(query.ue);
+  filters.hideLikelyIncreases = query["sans-hausse"] === "1";
+  return filters;
+}
+
+/** N'écrit que les filtres modifiés, pour garder une adresse courte. */
+export function filtersToQuery(filters: DealFilters): string {
+  const defaults = defaultFilters();
+  const query: string[] = [];
+  if (filters.minimumData !== defaults.minimumData)
+    query.push(`go=${filters.minimumData}`);
+  if (filters.networks.length && filters.networks.length < allNetworks.length)
+    query.push(`reseaux=${filters.networks.join(",").toLowerCase()}`);
+  if (filters.only5G) query.push("5g=1");
+  if (filters.minimumEuData) query.push(`ue=${filters.minimumEuData}`);
+  if (filters.hideLikelyIncreases) query.push("sans-hausse=1");
+  return query.join("&");
+}
+
 export function filterAndSortDeals(
   deals: MobilePlan[],
   operators: OperatorSettings[],
-  minimumData: number,
-  networks: string[],
+  filters: DealFilters,
 ): MobilePlan[] {
-  const matchingDeals = deals.filter(
-    (deal) =>
-      deal.dataGb >= minimumData &&
-      networks.some((network) =>
-        deal.network?.toLowerCase().includes(network.toLowerCase()),
-      ),
-  );
-
-  // Keep the existing monthly-price sort for "all volumes", after applying networks.
-  if (minimumData === 0) return matchingDeals.sort((a, b) => a.price - b.price);
-
-  const missingFees = (deal: MobilePlan) =>
-    feeFields.filter((field) => getEffectiveFee(deal, operators, field) == null)
-      .length;
+  const isFairplay = (deal: MobilePlan) =>
+    isFairplayOperator(deal.operator, operators);
   const annualCost = (deal: MobilePlan) =>
-    deal.price * 12 +
-    feeFields.reduce(
-      (total, field) => total + (getEffectiveFee(deal, operators, field) ?? 0),
-      0,
-    );
+    getAnnualCost(deal.price, {
+      simPrice: getEffectiveFee(deal, operators, "simPrice"),
+      activationPrice: getEffectiveFee(deal, operators, "activationPrice"),
+      cancellationPrice: getEffectiveFee(deal, operators, "cancellationPrice"),
+    }).total;
 
-  return matchingDeals.sort(
-    (a, b) =>
-      missingFees(a) - missingFees(b) ||
-      annualCost(a) - annualCost(b) ||
-      b.dataGb - a.dataGb,
-  );
+  const ranked = deals
+    .filter(
+      (deal) =>
+        deal.dataGb >= filters.minimumData &&
+        filters.networks.some((network) =>
+          deal.network?.toLowerCase().includes(network.toLowerCase()),
+        ) &&
+        (!filters.only5G || deal.networkGeneration === "5G") &&
+        (deal.dataEuGb ?? 0) >= filters.minimumEuData &&
+        (!filters.hideLikelyIncreases || isFairplay(deal)),
+    )
+    .sort((a, b) => annualCost(a) - annualCost(b) || b.dataGb - a.dataGb);
+
+  // Une offre dont le prix risque d'augmenter n'est jamais recommandée en
+  // premier s'il existe une alternative ; sinon elle garde son rang de prix.
+  const leader = ranked.findIndex(isFairplay);
+  if (leader > 0) ranked.unshift(...ranked.splice(leader, 1));
+  return ranked;
 }
 
 export const formatMoney = (value: number) =>

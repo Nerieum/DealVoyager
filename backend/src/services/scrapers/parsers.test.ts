@@ -6,13 +6,20 @@ import { parseFranceTelephoneText } from './francetelephone.scraper';
 import { discoverFreePlanUrls } from './free.scraper';
 import { parseBAndYouText } from './byou.scraper';
 import { parseLebaraStructuredData, parseLebaraText } from './lebara.scraper';
+import { auchanBrand } from './auchan.scraper';
+import { cdiscountBrand } from './cdiscount.scraper';
+import { parseEiTelecomText } from './ei-telecom';
+import { parseLaPosteSimPrice } from './laposte.scraper';
+import { nrjBrand } from './nrj.scraper';
+import { parsePrixtelPlanText } from './prixtel.scraper';
+import { parseRegloCard } from './reglo.scraper';
 import { parseSymaText } from './syma.scraper';
 import { parseTelecoopText } from './telecoop.scraper';
 import { extractCheckoutCandidateUrls, extractCheckoutFeesFromText, extractFeesFromPdfText, extractFeesFromText, extractTariffPdfUrl, extractVisibleTextFromHtml } from './utils';
 
-test('le registre contient 18 opérateurs uniques et complets', () => {
-  assert.equal(operatorDefinitions.length, 18);
-  assert.equal(new Set(operatorDefinitions.map((definition) => definition.name)).size, 18);
+test('le registre contient 19 opérateurs uniques et complets', () => {
+  assert.equal(operatorDefinitions.length, 19);
+  assert.equal(new Set(operatorDefinitions.map((definition) => definition.name)).size, 19);
   for (const definition of operatorDefinitions) {
     assert.ok(definition.url.startsWith('https://'));
     assert.ok(definition.networks.length > 0);
@@ -20,7 +27,7 @@ test('le registre contient 18 opérateurs uniques et complets', () => {
   }
 });
 
-test('les 18 opérateurs sont associés à leurs réseaux MNO', () => {
+test('les 19 opérateurs sont associés à leurs réseaux MNO', () => {
   const expectedNetworks = new Map<string, readonly string[]>([
     ['Sosh', ['Orange']],
     ['RED by SFR', ['SFR']],
@@ -36,6 +43,7 @@ test('les 18 opérateurs sont associés à leurs réseaux MNO', () => {
     ['Lebara', ['SFR']],
     ['Lycamobile', ['Bouygues Telecom']],
     ['Prixtel', ['SFR']],
+    ['Réglo Mobile', ['SFR']],
     ['TeleCoop', ['Orange']],
     ['Akeo Telecom', ['Orange', 'Bouygues Telecom']],
     ['Nordnet', ['Orange']],
@@ -313,4 +321,102 @@ test('le texte HTML retire scripts et éléments cachés', () => {
   const text = extractVisibleTextFromHtml('<body><article>Offre 100 Go</article><div hidden>Ancienne offre 20 Go</div><script>prix=1</script></body>');
   assert.match(text, /Offre 100 Go/);
   assert.doesNotMatch(text, /Ancienne|prix=1/);
+});
+
+const summarize = (plans: ReturnType<typeof parseEiTelecomText>) =>
+  plans.map((plan) => [plan.dataGb, plan.price, plan.networkGeneration, plan.dataEuGb, plan.simPrice]);
+
+test('Cdiscount lit « 13 / 99 / /mois » et ignore le smartphone affiché plus bas', () => {
+  const plans = parseEiTelecomText(`
+    SIM À 1€
+    10 Go
+    7
+    €99
+    /mois
+    +10 Go en Europe et DOM
+    Voir le détail
+    Carte SIM à 1€ seulement
+    ✈ SÉRIE VOYAGE
+    200 Go
+    5G
+    13
+    99
+    /mois
+    Sans engagement
+    +35 Go en 4G
+    depuis 164 destinations
+    Voir le détail
+    Carte SIM à 1€ seulement
+    Samsung Galaxy
+    128 Go
+    29,99 €
+  `, cdiscountBrand);
+  assert.deepEqual(summarize(plans), [[10, 7.99, '4G', 10, 1], [200, 13.99, '5G', 35, 1]]);
+});
+
+test('NRJ et Auchan bornent chaque offre à sa carte', () => {
+  assert.deepEqual(summarize(parseEiTelecomText(`
+    Carte SIM à 1€
+    Illimité
+    POUR
+    17
+    €49
+    /MOIS
+    Internet illimité en 5G depuis la France métropolitaine
+    + 42 Go depuis l'Europe et DOM
+    Voir le détail
+    Carte SIM à 5€
+    1
+    Go
+    POUR
+    1
+    €99
+    /MOIS
+    Internet 1 Go en 4G depuis la France métropolitaine
+    + 1 Go depuis l'Europe et DOM
+    Voir le détail
+  `, nrjBrand)), [[9999, 17.49, '5G', 42, 1], [1, 1.99, '4G', 1, 5]]);
+  // La remise fidélité (11,99 €) ne doit pas remplacer le prix public.
+  assert.deepEqual(summarize(parseEiTelecomText(`
+    200
+    Go
+    13
+    €99
+    /mois
+    2€ de remise soit 11,99€ par mois avec la carte fidélité Waaoh!
+    Internet 200 Go en 5G depuis la France métropolitaine
+    + 35 Go depuis +160 destinations
+    Voir le détail
+  `, auchanBrand)), [[200, 13.99, '5G', 35, undefined]]);
+});
+
+test('Prixtel lit les paliers et ne prend pas la 5G des autres forfaits', () => {
+  const plans = parsePrixtelPlanText(`
+    Accueil Forfait mobile Le petit
+    De 20 à 60 Go
+    20 Go depuis l'UE/DOM
+    4G/4G+
+    Voir le forfait en détail
+    Si vous consommez moins de 20 Go vous paierez 6,99€, entre 20 Go et 40 Go vous paierez 8,99€ et entre 40 Go et 60 Go vous paierez 10,99€.
+    Découvrez aussi Le géant en 5G
+  `);
+  assert.deepEqual(plans.map((plan) => [plan.planName, plan.price, plan.networkGeneration, plan.dataEuGb]), [
+    ['Le petit 20 Go', 6.99, '4G', 20],
+    ['Le petit 40 Go', 8.99, '4G', 20],
+    ['Le petit 60 Go', 10.99, '4G', 20],
+  ]);
+});
+
+test('Réglo lit le prix éclaté et la génération dans l’icône', () => {
+  const plan = parseRegloCard({
+    text: '9\n€\n,90\n / MOIS\n100 Go\nAppels illimités\nRéseau\nVoir +',
+    html: '<div class="network">Réseau <span role="img" class="icon icon-5g" aria-label="5G"></span></div>',
+  });
+  assert.deepEqual([plan?.price, plan?.dataGb, plan?.networkGeneration, plan?.network], [9.9, 100, '5G', 'SFR']);
+});
+
+test('Syma ne compte qu’une fois ses 10 € et La Poste lit la SIM dans la FAQ', () => {
+  const [plan] = parseSymaText("SANS ENGAGEMENT\n7\n€99\n/MOIS\nillimités\nillimités\n10 Go\n10 Go\nCHOISIR\nFrais d'activation : 10€");
+  assert.deepEqual([plan.simPrice, plan.activationPrice], [10, 0]);
+  assert.equal(parseLaPosteSimPrice('La carte SIM est facturée 9,90 € à la souscription.'), 9.9);
 });

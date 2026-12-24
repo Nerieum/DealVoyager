@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { handleScrapeRequest, handleGetDealsRequest, handleGetStatsRequest, handleClearDealsRequest, handleGetOperatorsRequest, handleToggleFairplayRequest, handleUpdateOperatorSimPriceRequest } from '../controllers/scrape.controller';
+import { handleScrapeRequest, handleGetDealsRequest, handleGetStatsRequest, handleGetScrapeStatusRequest, handleClearDealsRequest, handleGetOperatorsRequest, handleToggleFairplayRequest, handleUpdateOperatorSimPriceRequest } from '../controllers/scrape.controller';
 import { basicAuthMiddleware } from '../middlewares/auth.middleware';
 
 const router = Router();
@@ -12,6 +12,9 @@ router.get('/deals', handleGetDealsRequest);
 
 // GET /stats
 router.get('/stats', handleGetStatsRequest);
+
+// GET /scrape - État détaillé de la dernière collecte
+router.get('/scrape', basicAuthMiddleware, handleGetScrapeStatusRequest);
 
 // DELETE /clear
 router.delete('/clear', basicAuthMiddleware, handleClearDealsRequest);

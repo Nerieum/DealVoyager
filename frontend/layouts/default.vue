@@ -5,6 +5,28 @@ import HeroSection from "../components/HeroSection.vue";
 
 const route = useRoute();
 const isHome = computed(() => route.path === "/");
+
+const { umamiWebsiteId } = useRuntimeConfig().public;
+useHead({
+  link: [
+    {
+      rel: "canonical",
+      href: () => `https://deal.doalo.fr${route.path}`,
+    },
+  ],
+  // Mesure d'audience sans cookie ; absente de /admin, qui a son propre layout.
+  script: umamiWebsiteId
+    ? [
+        {
+          src: "/u/script.js",
+          defer: true,
+          "data-website-id": umamiWebsiteId,
+          "data-do-not-track": "true",
+          "data-exclude-search": "true",
+        },
+      ]
+    : [],
+});
 </script>
 
 <template>

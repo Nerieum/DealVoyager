@@ -2,7 +2,13 @@
 import { computed } from "vue";
 import OperatorBadge from "./OperatorBadge.vue";
 import type { MobilePlan } from "../types/deals";
-import { formatData, formatMoney } from "../utils/deals";
+import {
+  ESTIMATED_FEES,
+  formatData,
+  formatMoney,
+  getAnnualCost,
+  type FeeField,
+} from "../utils/deals";
 
 const props = defineProps<{
   deal: MobilePlan;
@@ -12,21 +18,27 @@ const props = defineProps<{
   activationPrice: number | null;
   cancellationPrice: number | null;
 }>();
-const hasUnknownFees = computed(() =>
-  [props.simPrice, props.activationPrice, props.cancellationPrice].some(
-    (fee) => fee == null,
-  ),
+const annualCost = computed(() =>
+  getAnnualCost(props.deal.price, {
+    simPrice: props.simPrice,
+    activationPrice: props.activationPrice,
+    cancellationPrice: props.cancellationPrice,
+  }),
 );
-const annualPrice = computed(
-  () =>
-    props.deal.price * 12 +
-    (props.simPrice ?? 0) +
-    (props.activationPrice ?? 0) +
-    (props.cancellationPrice ?? 0),
+const hasEstimatedFees = computed(() => annualCost.value.estimated.length > 0);
+const feeLabels: Record<FeeField, string> = {
+  simPrice: "carte SIM",
+  activationPrice: "activation",
+  cancellationPrice: "résiliation",
+};
+const estimatedLabel = computed(() =>
+  annualCost.value.estimated.map((field) => feeLabels[field]).join(", "),
 );
 const priceParts = computed(() => props.deal.price.toFixed(2).split("."));
-const formatFee = (value: number | null) =>
-  value == null ? "Non renseigné" : formatMoney(value);
+const formatFee = (value: number | null, field: FeeField) =>
+  value == null
+    ? `Non publié, estimé à ${formatMoney(ESTIMATED_FEES[field])}`
+    : formatMoney(value);
 </script>
 
 <template>
@@ -73,12 +85,12 @@ const formatFee = (value: number | null) =>
       </div>
       <p class="poster-annual-price">
         <span>{{
-          hasUnknownFees ? "Minimum sur 12 mois" : "Total sur 12 mois"
+          hasEstimatedFees ? "Estimation sur 12 mois" : "Total sur 12 mois"
         }}</span
-        ><strong>{{ formatMoney(annualPrice) }}</strong>
+        ><strong>{{ formatMoney(annualCost.total) }}</strong>
       </p>
-      <p v-if="hasUnknownFees" class="poster-unknown-fees">
-        Certains frais restent à vérifier.
+      <p v-if="hasEstimatedFees" class="poster-unknown-fees">
+        Frais estimés : {{ estimatedLabel }}.
       </p>
       <p v-else class="poster-known-fees">Carte SIM et frais compris.</p>
       <a
@@ -87,6 +99,8 @@ const formatFee = (value: number | null) =>
         target="_blank"
         rel="noopener noreferrer"
         class="poster-button poster-offer-link"
+        data-umami-event="Voir chez l'opérateur"
+        :data-umami-event-operateur="deal.operator"
         >Voir chez l'opérateur <span aria-hidden="true">↗</span></a
       ><span v-else class="poster-link-unavailable"
         >Lien opérateur indisponible</span
@@ -107,15 +121,15 @@ const formatFee = (value: number | null) =>
         </div>
         <div>
           <dt>Carte SIM</dt>
-          <dd>{{ formatFee(simPrice) }}</dd>
+          <dd>{{ formatFee(simPrice, "simPrice") }}</dd>
         </div>
         <div>
           <dt>Activation</dt>
-          <dd>{{ formatFee(activationPrice) }}</dd>
+          <dd>{{ formatFee(activationPrice, "activationPrice") }}</dd>
         </div>
         <div>
           <dt>Résiliation</dt>
-          <dd>{{ formatFee(cancellationPrice) }}</dd>
+          <dd>{{ formatFee(cancellationPrice, "cancellationPrice") }}</dd>
         </div>
         <div v-if="deal.score != null && deal.score > 0 && deal.dataGb < 9999">
           <dt>Prix par Go</dt>
@@ -125,8 +139,8 @@ const formatFee = (value: number | null) =>
       <p>
         12 × {{ formatMoney(deal.price) }} + carte SIM + activation +
         résiliation.{{
-          hasUnknownFees
-            ? " Le minimum affiché inclut uniquement les frais renseignés."
+          hasEstimatedFees
+            ? " Les frais que l'opérateur ne publie pas sont estimés."
             : ""
         }}
       </p>

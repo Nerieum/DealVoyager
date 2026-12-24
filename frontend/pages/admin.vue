@@ -24,6 +24,8 @@ import {
   X,
 } from 'lucide-vue-next'
 
+import { analyzedOperatorNames } from '../utils/operators'
+
 definePageMeta({ middleware: 'auth', layout: 'admin' })
 
 type OutcomeStatus = 'success' | 'partial' | 'failed' | 'blocked'
@@ -40,6 +42,8 @@ interface MobilePlan {
   networkGeneration: string | null
   dataEuGb: number | null
   simPrice: number | null
+  activationPrice: number | null
+  cancellationPrice: number | null
   score: number | null
 }
 
@@ -52,6 +56,7 @@ interface ScrapeOutcome {
   attempts: number
   error?: string
   purgeSkipped?: boolean
+  warnings?: string[]
 }
 
 interface ScrapeSummary {
@@ -87,7 +92,8 @@ const colorMode = useColorMode()
 const authToken = useState<string | null>('authToken')
 const authHeaders = computed(() => authToken.value ? { Authorization: authToken.value } : {})
 
-const { data: stats, refresh: refreshStats } = useFetch<Stats>('/api/v1/stats', {
+const { data: stats, refresh: refreshStats } = useFetch<Stats>('/api/v1/scrape', {
+  headers: authHeaders,
   default: () => ({ totalOffers: 0, isScraping: false, lastUpdate: null, lastScrape: null }),
   server: false,
   lazy: true,
@@ -155,6 +161,8 @@ const visibleOperators = computed(() => {
     .sort(([left], [right]) => left.localeCompare(right, 'fr'))
 })
 
+const { version } = useRuntimeConfig().public
+const expectedOperators = computed(() => stats.value.lastScrape?.outcomes.length ?? analyzedOperatorNames.length)
 const operatorCount = computed(() => groupedDeals.value.size)
 const flaggedCount = computed(() => [...groupedDeals.value.keys()].filter(name => !isOperatorFairplay(name)).length)
 const averagePrice = computed(() => {
@@ -189,6 +197,19 @@ function operatorFees(operatorName: string) {
   }
 }
 
+const feeLabels = { simPrice: 'SIM', activationPrice: 'activation', cancellationPrice: 'résiliation' } as const
+
+/** Un frais saisi à la main remplace la valeur lue : on signale quand les deux divergent. */
+function feeConflicts(operatorName: string, operatorDeals: MobilePlan[]) {
+  const settings = operatorFees(operatorName)
+  return (Object.keys(feeLabels) as (keyof typeof feeLabels)[]).flatMap((field) => {
+    const manual = settings[field]
+    const scraped = [...new Set(operatorDeals.map(deal => deal[field]).filter(value => value != null))]
+    if (manual == null || scraped.length === 0 || scraped.includes(manual)) return []
+    return [`${feeLabels[field]} ${formatMoney(manual)} saisie, ${scraped.map(formatMoney).join(' ou ')} chez l’opérateur`]
+  })
+}
+
 function toggleOperator(operatorName: string) {
   const next = new Set(expandedOperators.value)
   next.has(operatorName) ? next.delete(operatorName) : next.add(operatorName)
@@ -208,6 +229,7 @@ function formatDuration(milliseconds: number) {
 }
 
 function formatData(dataGb: number) {
+  if (dataGb >= 9999) return 'Illimité'
   return dataGb < 1 ? `${Math.round(dataGb * 1000)} Mo` : `${dataGb} Go`
 }
 
@@ -304,6 +326,10 @@ function parseFee(value: string) {
 async function saveFees(operatorName: string) {
   const draft = feeDrafts.value[operatorName]
   if (!draft || savingOperator.value) return
+  if (Object.values(draft).some(value => value.trim() !== '' && parseFee(value) === null)) {
+    showNotification('Un frais doit être un nombre positif, ou rester vide.', 'error')
+    return
+  }
   savingOperator.value = operatorName
   try {
     await $fetch(`/api/v1/operators/${encodeURIComponent(operatorName)}/simprice`, {
@@ -401,7 +427,7 @@ onUnmounted(() => {
             <span class="h-2.5 w-2.5 shrink-0 bg-primary" />
             <h1 class="truncate font-display text-xl font-black uppercase md:text-2xl">Control Room</h1>
           </div>
-          <p class="truncate text-xs font-semibold text-background/65">Deal-Voyager 2.3.1</p>
+          <p class="truncate text-xs font-semibold text-background/65">Deal-Voyager {{ version }}</p>
         </div>
         <div class="hidden items-center gap-2 sm:flex">
           <span :class="['h-2.5 w-2.5', stats.isScraping ? 'animate-pulse bg-primary' : 'bg-emerald-400']" />
@@ -421,7 +447,7 @@ onUnmounted(() => {
         </div>
         <div class="min-w-0 border-b-2 border-r-2 border-border bg-card p-4 text-card-foreground lg:p-5">
           <div class="mb-3 flex items-center justify-between"><Activity class="h-5 w-5 text-emerald-600" /><span class="text-xs font-black uppercase text-muted-foreground">Couverture</span></div>
-          <p class="text-3xl font-black tabular-nums">{{ operatorCount }}<span class="text-lg text-muted-foreground">/18</span></p><p class="text-sm font-semibold text-muted-foreground">opérateurs publiés</p>
+          <p class="text-3xl font-black tabular-nums">{{ operatorCount }}<span class="text-lg text-muted-foreground">/{{ expectedOperators }}</span></p><p class="text-sm font-semibold text-muted-foreground">opérateurs publiés</p>
         </div>
         <div class="min-w-0 border-b-2 border-r-2 border-border bg-card p-4 text-card-foreground lg:p-5">
           <div class="mb-3 flex items-center justify-between"><CircleDollarSign class="h-5 w-5 text-primary" /><span class="text-xs font-black uppercase text-muted-foreground">Prix moyen</span></div>
@@ -481,6 +507,7 @@ onUnmounted(() => {
                 <div><span class="block text-xs font-bold uppercase text-muted-foreground">SIM</span><strong>{{ formatMoney(operatorFees(operatorName).simPrice) }}</strong></div>
                 <div><span class="block text-xs font-bold uppercase text-muted-foreground">Activation</span><strong>{{ formatMoney(operatorFees(operatorName).activationPrice) }}</strong></div>
                 <div><span class="block text-xs font-bold uppercase text-muted-foreground">Résiliation</span><strong>{{ formatMoney(operatorFees(operatorName).cancellationPrice) }}</strong></div>
+                <p v-for="conflict in feeConflicts(operatorName, operatorDeals)" :key="conflict" class="col-span-3 text-xs font-bold text-amber-700 dark:text-amber-400">⚠ {{ conflict }}</p>
               </div>
               <div v-else class="grid gap-2 border-y-2 border-border py-3 sm:grid-cols-3 lg:border-y-0 lg:border-l-2 lg:py-0 lg:pl-5">
                 <label v-for="field in ([['simPrice', 'SIM'], ['activationPrice', 'Activation'], ['cancellationPrice', 'Résiliation']] as const)" :key="field[0]" class="text-xs font-bold uppercase"><span>{{ field[1] }}</span><span class="mt-1 flex items-center border-2 border-border bg-background"><input v-model="feeDrafts[operatorName][field[0]]" class="min-w-0 w-20 bg-transparent px-2 py-1.5 text-right text-sm font-bold outline-none" inputmode="decimal" /><span class="pr-2">€</span></span></label>
@@ -527,7 +554,7 @@ onUnmounted(() => {
 
           <div class="overflow-hidden border-2 border-border bg-card text-card-foreground shadow-neo">
             <div v-for="outcome in sortedOutcomes" :key="outcome.operator" class="grid gap-3 border-b-2 border-border p-4 last:border-b-0 md:grid-cols-[minmax(180px,1fr)_110px_90px_100px_90px] md:items-center">
-              <div class="min-w-0"><p class="truncate font-black uppercase">{{ outcome.operator }}</p><p v-if="outcome.error" class="mt-1 line-clamp-2 text-xs font-semibold text-muted-foreground" :title="outcome.error">{{ outcome.error }}</p></div>
+              <div class="min-w-0"><p class="truncate font-black uppercase">{{ outcome.operator }}</p><p v-if="outcome.error" class="mt-1 line-clamp-2 text-xs font-semibold text-muted-foreground" :title="outcome.error">{{ outcome.error }}</p><p v-for="warning in outcome.warnings" :key="warning" class="text-sm font-semibold text-amber-700 dark:text-amber-400">{{ warning }}</p></div>
               <span :class="['w-fit border-2 px-2 py-1 text-xs font-black uppercase', statusClass(outcome.status)]"><WifiOff v-if="outcome.status === 'blocked'" class="mr-1 inline h-3.5 w-3.5" />{{ statusLabel(outcome.status) }}</span>
               <p class="text-sm"><span class="text-muted-foreground md:hidden">Offres : </span><strong>{{ outcome.offers }}</strong></p>
               <p class="text-sm"><span class="text-muted-foreground md:hidden">Mode : </span><strong>{{ outcome.mode === 'browser' ? 'Playwright' : 'HTTP' }}</strong><span class="block text-xs font-semibold text-muted-foreground">{{ outcome.attempts }} {{ outcome.attempts > 1 ? 'tentatives' : 'tentative' }}</span></p>

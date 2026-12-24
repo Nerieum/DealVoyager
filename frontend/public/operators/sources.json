@@ -100,6 +100,11 @@
       "source": "https://commons.wikimedia.org/wiki/Special:Redirect/file/Lebara_2026.svg",
       "resolvedSource": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Lebara_2026.svg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
       "bytes": 4758
+    },
+    {
+      "slug": "reglo",
+      "file": "reglo.svg",
+      "source": "https://www.reglomobile.fr/assets/images/logoRegloMobile.svg"
     }
   ]
 }

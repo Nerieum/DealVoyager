@@ -80,6 +80,7 @@ services:
       CORS_ORIGIN: "${DEAL_VOYAGER_CORS_ORIGIN:-http://localhost:3000}"
       DISCORD_BOT_TOKEN: "${DISCORD_BOT_TOKEN:-}"
       DISCORD_CLIENT_ID: "${DISCORD_CLIENT_ID:-}"
+      DISCORD_ADMIN_CHANNEL_ID: "${DISCORD_ADMIN_CHANNEL_ID:-}"
       PLAYWRIGHT_EXECUTABLE_PATH: "${PLAYWRIGHT_EXECUTABLE_PATH:-}"
       PLAYWRIGHT_ARGS: "${PLAYWRIGHT_ARGS:-}"
       SCRAPER_HEADLESS: "${SCRAPER_HEADLESS:-true}"
@@ -120,6 +121,8 @@ services:
       ADMIN_USERNAME: "${DEAL_VOYAGER_ADMIN_USERNAME:?DEAL_VOYAGER_ADMIN_USERNAME is required}"
       ADMIN_PASSWORD: "${DEAL_VOYAGER_ADMIN_PASSWORD:?DEAL_VOYAGER_ADMIN_PASSWORD is required}"
       NUXT_PUBLIC_DISCORD_CLIENT_ID: "${DISCORD_CLIENT_ID:-}"
+      NUXT_UMAMI_URL: "${UMAMI_URL:-}"
+      NUXT_PUBLIC_UMAMI_WEBSITE_ID: "${UMAMI_WEBSITE_ID:-}"
     ports:
       - "${DEAL_VOYAGER_APP_PORT:-3000}:3000"
     networks:
@@ -136,6 +139,30 @@ services:
         limits:
           cpus: "${DEAL_VOYAGER_FRONTEND_CPU_LIMIT:-1}"
           memory: "${DEAL_VOYAGER_FRONTEND_MEM_LIMIT:-512M}"
+
+  # Mesure d'audience, facultative : docker compose --profile audience up -d
+  # La base « umami » doit exister dans PostgreSQL (voir README).
+  umami:
+    <<: *common-service
+    image: ghcr.io/umami-software/umami:3.5.1
+    profiles: ["audience"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "${UMAMI_DATABASE_URL:-postgresql://${DEAL_VOYAGER_POSTGRES_USER:-dealvoyager}:${DEAL_VOYAGER_POSTGRES_PASSWORD}@db:5432/umami}"
+      APP_SECRET: "${UMAMI_APP_SECRET:-}"
+      DISABLE_TELEMETRY: "1"
+    # Interface accessible depuis la machine seulement.
+    ports:
+      - "127.0.0.1:${UMAMI_PORT:-3002}:3000"
+    networks:
+      - backend
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: "512M"
 
 networks:
   backend:

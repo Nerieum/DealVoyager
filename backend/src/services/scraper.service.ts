@@ -21,7 +21,7 @@ import { auchanTelecomScrapeLogic } from './scrapers/auchan.scraper';
 import { nrjMobileScrapeLogic } from './scrapers/nrj.scraper';
 import { cdiscountMobileScrapeLogic } from './scrapers/cdiscount.scraper';
 import { symaMobileHtmlScrapeLogic, symaMobileScrapeLogic } from './scrapers/syma.scraper';
-import { lebaraHtmlScrapeLogic, lebaraScrapeLogic } from './scrapers/lebara.scraper';
+import { lebaraScrapeLogic } from './scrapers/lebara.scraper';
 import { lycamobileScrapeLogic } from './scrapers/lycamobile.scraper';
 import { prixtelScrapeLogic } from './scrapers/prixtel.scraper';
 import { telecoopHtmlScrapeLogic, telecoopScrapeLogic } from './scrapers/telecoop.scraper';
@@ -29,7 +29,9 @@ import { akeoHtmlScrapeLogic, akeoScrapeLogic } from './scrapers/akeo.scraper';
 import { nordnetScrapeLogic } from './scrapers/nordnet.scraper';
 import { franceTelephoneHtmlScrapeLogic, franceTelephoneScrapeLogic } from './scrapers/francetelephone.scraper';
 import { detectFeesFromCheckout, extractCheckoutCandidateUrls, extractTariffPdfUrl, fetchFeesFromPdf, fetchFeesFromWebPage } from './scrapers/utils';
-import { broadcastDeal } from './discord.service';
+import { regloMobileScrapeLogic } from './scrapers/reglo.scraper';
+import { broadcastChanges, sendAdminAlert, type DealChange } from './discord.service';
+import { DELETE_AFTER_MS, FailureTracker, readPending, stabilizePlan } from './quality';
 
 const DEFAULT_CONCURRENCY = 3;
 // Chaque page Chromium pèse plusieurs centaines de Mo : on limite le navigateur
@@ -144,10 +146,10 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
   {
     name: 'Lebara',
     url: 'https://www.lebara.fr/fr/forfait-mensuel.html',
-    mode: 'http',
+    // Le catalogue est rendu côté client : le HTML servi ne contient aucune offre.
+    mode: 'browser',
     networks: ['SFR'],
     minOffers: 3,
-    htmlScrapeFunction: lebaraHtmlScrapeLogic,
     scrapeFunction: lebaraScrapeLogic,
   },
   {
@@ -160,12 +162,21 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
   },
   {
     name: 'Prixtel',
-    url: 'https://www.prixtel.com/forfait-mobile/',
+    // La page liste /forfait-mobile/ renvoie 404 ; l'accueil mène aux pages de forfait.
+    url: 'https://www.prixtel.com/',
     mode: 'browser',
     networks: ['SFR'],
     minOffers: 3,
     findPdfUrl: findPrixtelPdf,
     scrapeFunction: prixtelScrapeLogic,
+  },
+  {
+    name: 'Réglo Mobile',
+    url: 'https://www.reglomobile.fr/forfaits-mobiles',
+    mode: 'browser',
+    networks: ['SFR'],
+    minOffers: 3,
+    scrapeFunction: regloMobileScrapeLogic,
   },
   {
     name: 'TeleCoop',
@@ -209,6 +220,7 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
 let activeCrawler: PlaywrightCrawler | null = null;
 let activeRun: Promise<ScrapeRunSummary> | null = null;
 let latestRunSummary: ScrapeRunSummary | null = null;
+const failureTracker = new FailureTracker();
 
 export const isScrapeRunning = () => activeRun !== null;
 export const getLatestScrapeSummary = () => latestRunSummary;
@@ -243,6 +255,7 @@ async function runScrape(): Promise<ScrapeRunSummary> {
   const startedAt = new Date();
   const outcomes: ScrapeOutcome[] = [];
   const outcomeOperators = new Set<string>();
+  const changes: DealChange[] = [];
   const definitionsByName = new Map(operatorDefinitions.map((definition) => [definition.name, definition]));
   const proxyUrls = splitEnvList(process.env.SCRAPER_PROXY_URLS);
   const proxyConfiguration = proxyUrls.length > 0
@@ -280,7 +293,7 @@ async function runScrape(): Promise<ScrapeRunSummary> {
     if (plans.length < definition.minOffers) {
       throw new Error(`Résultat incomplet : ${plans.length}/${definition.minOffers} offre(s) minimum`);
     }
-    const persistence = await enrichAndPersistPlans(definition, page, plans, checkoutCandidateUrls, discoveredPdfUrl);
+    const persistence = await enrichAndPersistPlans(definition, page, plans, changes, checkoutCandidateUrls, discoveredPdfUrl);
     const status = persistence.saveErrors > 0 ? 'partial' : 'success';
     const outcome: ScrapeOutcome = {
       operator: definition.name,
@@ -290,6 +303,7 @@ async function runScrape(): Promise<ScrapeRunSummary> {
       mode: actualMode,
       attempts,
       purgeSkipped: persistence.purgeSkipped,
+      ...(persistence.warnings.length > 0 ? { warnings: persistence.warnings } : {}),
       ...(persistence.saveErrors > 0
         ? { error: `${persistence.saveErrors} sauvegarde(s) en erreur` }
         : {}),
@@ -496,8 +510,31 @@ async function runScrape(): Promise<ScrapeRunSummary> {
     outcomes,
   };
   latestRunSummary = summary;
+  await deleteExpiredPlans();
+  await broadcastChanges(changes);
+  await reportOperatorHealth(outcomes);
   console.log(`[Crawlee] Collecte terminée en ${summary.durationMs} ms : ${outcomes.filter((o) => o.status === 'success').length}/${outcomes.length} succès.`);
   return summary;
+}
+
+/** Offres masquées depuis longtemps : l'opérateur les a retirées ou n'est plus lisible. */
+async function deleteExpiredPlans() {
+  try {
+    const { count } = await prisma.mobilePlan.deleteMany({
+      where: { lastSeenAt: { lt: new Date(Date.now() - DELETE_AFTER_MS) } },
+    });
+    if (count > 0) console.log(`[Crawlee] ${count} offre(s) périmée(s) supprimée(s).`);
+  } catch (error) {
+    console.error('[Crawlee] Suppression des offres périmées impossible :', error);
+  }
+}
+
+async function reportOperatorHealth(outcomes: readonly ScrapeOutcome[]) {
+  for (const outcome of outcomes) {
+    const event = failureTracker.record(outcome.operator, outcome.offers > 0);
+    if (event === 'down') await sendAdminAlert(`⚠️ **${outcome.operator}** : 3 collectes en échec d'affilée.\n${outcome.error ?? 'Cause inconnue'}`);
+    if (event === 'recovered') await sendAdminAlert(`✅ **${outcome.operator}** : la collecte fonctionne de nouveau.`);
+  }
 }
 
 async function preparePage(page: Page) {
@@ -547,6 +584,7 @@ export function validateAndNormalizePlans(
       ...(generation ? { networkGeneration: generation } : {}),
       ...(dataEuGb != null ? { dataEuGb } : {}),
       ...copyOptionalMoney(rawPlan),
+      ...(rawPlan.url?.startsWith('https://') ? { url: rawPlan.url } : {}),
     };
     plans.set(`${planName}|||${network}`, plan);
   }
@@ -558,9 +596,10 @@ async function enrichAndPersistPlans(
   definition: OperatorDefinition,
   page: Page | undefined,
   plans: ScrapedPlan[],
+  changes: DealChange[],
   checkoutCandidateUrls: readonly string[] = [],
   discoveredPdfUrl: string | null = null,
-): Promise<{ saveErrors: number; purgeSkipped: boolean }> {
+): Promise<{ saveErrors: number; purgeSkipped: boolean; warnings: string[] }> {
   const operatorNames = [definition.name, ...(definition.legacyNames ?? [])];
   const previousPlans = await prisma.mobilePlan.findMany({
     where: { operator: { in: operatorNames } },
@@ -589,9 +628,10 @@ async function enrichAndPersistPlans(
   }
 
   let saveErrors = 0;
+  const warnings: string[] = [];
   for (const plan of plans) {
     try {
-      await persistPlan(definition, plan);
+      warnings.push(...await persistPlan(definition, plan, changes));
     } catch (error) {
       saveErrors += 1;
       console.error(`[${definition.name}] Sauvegarde impossible pour ${plan.planName} :`, error);
@@ -606,7 +646,7 @@ async function enrichAndPersistPlans(
 
   if (purgeSkipped) {
     console.warn(`[${definition.name}] Purge ignorée (erreurs=${saveErrors}, offres=${plans.length}, précédentes=${previousPlans.length}).`);
-    return { saveErrors, purgeSkipped: true };
+    return { saveErrors, purgeSkipped: true, warnings };
   }
 
   const scrapedKeys = new Set(plans.map((plan) => `${plan.planName}|||${plan.network ?? ''}`));
@@ -615,14 +655,12 @@ async function enrichAndPersistPlans(
   );
   for (const stalePlan of stalePlans) {
     await prisma.mobilePlan.delete({ where: { id: stalePlan.id } });
-    await broadcastDeal(stalePlan, 'DELETE');
   }
 
-  return { saveErrors, purgeSkipped: false };
+  return { saveErrors, purgeSkipped: false, warnings };
 }
 
-async function persistPlan(definition: OperatorDefinition, plan: ScrapedPlan) {
-  const score = plan.dataGb > 0 ? plan.price / plan.dataGb : null;
+async function persistPlan(definition: OperatorDefinition, plan: ScrapedPlan, changes: DealChange[]): Promise<string[]> {
   const existing = await prisma.mobilePlan.findFirst({
     where: {
       operator: definition.name,
@@ -640,8 +678,8 @@ async function persistPlan(definition: OperatorDefinition, plan: ScrapedPlan) {
     simPrice: plan.simPrice ?? null,
     activationPrice: plan.activationPrice ?? null,
     cancellationPrice: plan.cancellationPrice ?? null,
-    url: definition.url,
-    score,
+    url: plan.url ?? definition.url,
+    lastSeenAt: new Date(),
   };
 
   if (!existing) {
@@ -651,23 +689,23 @@ async function persistPlan(definition: OperatorDefinition, plan: ScrapedPlan) {
         planName: plan.planName,
         sms: 'Illimités',
         ...data,
+        score: data.price / data.dataGb,
       },
     });
-    await broadcastDeal(created, 'NEW');
-    return;
+    changes.push({ type: 'NEW', plan: created });
+    return [];
   }
 
-  const changed =
-    existing.price !== data.price ||
-    existing.dataGb !== data.dataGb ||
-    existing.calls !== data.calls ||
-    existing.networkGeneration !== data.networkGeneration ||
-    existing.dataEuGb !== data.dataEuGb ||
-    existing.simPrice !== data.simPrice ||
-    existing.activationPrice !== data.activationPrice ||
-    existing.cancellationPrice !== data.cancellationPrice;
-  const updated = await prisma.mobilePlan.update({ where: { id: existing.id }, data });
-  if (changed) await broadcastDeal(updated, 'UPDATE', existing);
+  const { values, pending, warnings } = stabilizePlan(existing, data, readPending(existing.pending));
+  const updated = await prisma.mobilePlan.update({
+    where: { id: existing.id },
+    data: { ...values, score: values.price / values.dataGb, pending },
+  });
+  // Les frais et la 4G/5G se lisent moins sûrement : ils ne valent pas une alerte.
+  if (existing.price !== updated.price || existing.dataGb !== updated.dataGb) {
+    changes.push({ type: 'UPDATE', plan: updated, previous: existing });
+  }
+  return warnings.map((warning) => `${plan.planName} : ${warning}`);
 }
 
 function normalizeNetwork(value: string | null | undefined): MobileNetwork | null {

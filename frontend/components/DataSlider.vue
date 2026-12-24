@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { euDataSteps } from "../utils/deals";
 
 const props = defineProps<{ modelValue: number; networks: string[] }>();
+const only5G = defineModel<boolean>("only5G", { required: true });
+const minimumEuData = defineModel<number>("minimumEuData", { required: true });
+const hideLikelyIncreases = defineModel<boolean>("hideLikelyIncreases", {
+  required: true,
+});
+// Ouvert d'emblée si l'adresse partagée utilise déjà un de ces filtres.
+const openMore =
+  only5G.value || minimumEuData.value > 0 || hideLikelyIncreases.value;
 const emit = defineEmits<{
   (event: "update:modelValue", value: number): void;
   (event: "update:networks", value: string[]): void;
@@ -109,5 +118,22 @@ function toggleNetwork(network: string) {
         </button>
       </div>
     </fieldset>
+    <details class="poster-more-filters" :open="openMore">
+      <summary>Plus de filtres <span aria-hidden="true">+</span></summary>
+      <label
+        ><input v-model="only5G" type="checkbox" /> 5G uniquement</label
+      >
+      <label
+        ><input v-model="hideLikelyIncreases" type="checkbox" /> Masquer les
+        hausses probables</label
+      >
+      <label class="poster-eu-filter"
+        >Data Europe / DOM<select v-model.number="minimumEuData">
+          <option v-for="step in euDataSteps" :key="step" :value="step">
+            {{ step ? `${step} Go minimum` : "Peu importe" }}
+          </option>
+        </select></label
+      >
+    </details>
   </section>
 </template>

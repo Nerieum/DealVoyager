@@ -4,7 +4,14 @@ import DataSlider from "../components/DataSlider.vue";
 import DealCard from "../components/DealCard.vue";
 import OperatorRoster from "../components/OperatorRoster.vue";
 import type { MobilePlan, OperatorSettings, DealStats } from "../types/deals";
-import { filterAndSortDeals, getEffectiveFee } from "../utils/deals";
+import {
+  defaultFilters,
+  filterAndSortDeals,
+  filtersFromQuery,
+  filtersToQuery,
+  getEffectiveFee,
+  isFairplayOperator,
+} from "../utils/deals";
 import { analyzedOperatorNames } from "../utils/operators";
 
 const [dealRequest, operatorRequest] = await Promise.all([
@@ -35,16 +42,10 @@ const { data: stats } = useFetch<DealStats>("/api/v1/stats", {
   lazy: true,
   timeout: 10000,
 });
-const targetDataGb = ref(20);
-const targetNetworks = ref(["Orange", "Bouygues", "SFR", "Free"]);
+const filters = ref(filtersFromQuery(useRoute().query));
 const showAllDeals = ref(false);
 const filteredDeals = computed(() =>
-  filterAndSortDeals(
-    deals.value,
-    operators.value,
-    targetDataGb.value,
-    targetNetworks.value,
-  ),
+  filterAndSortDeals(deals.value, operators.value, filters.value),
 );
 const starOffer = computed(() => filteredDeals.value[0]);
 const otherOffers = computed(() =>
@@ -52,33 +53,48 @@ const otherOffers = computed(() =>
     ? filteredDeals.value.slice(1)
     : filteredDeals.value.slice(1, 4),
 );
-const analyzedOperators = computed(() =>
-  [
-    ...new Set([
-      ...analyzedOperatorNames,
-      ...(stats.value?.lastScrape?.outcomes?.map(
-        (outcome) => outcome.operator,
-      ) ?? []),
-      ...deals.value.map((deal) => deal.operator),
-    ]),
-  ].sort((a, b) => a.localeCompare(b, "fr")),
-);
+// Seulement les opérateurs qui ont des offres à jour ; la liste complète sert
+// d'attente pendant le chargement.
+const analyzedOperators = computed(() => {
+  const names = [...new Set(deals.value.map((deal) => deal.operator))];
+  return (names.length ? names : [...analyzedOperatorNames]).sort((a, b) =>
+    a.localeCompare(b, "fr"),
+  );
+});
 const isFairplay = (operator: string) =>
-  operators.value.find((settings) => settings.operatorName === operator)
-    ?.isFairplay ?? true;
+  isFairplayOperator(operator, operators.value);
+const updatedAt = computed(() =>
+  stats.value?.lastUpdate
+    ? new Date(stats.value.lastUpdate).toLocaleString("fr-FR", {
+        dateStyle: "long",
+        timeStyle: "short",
+        timeZone: "Europe/Paris",
+      })
+    : null,
+);
 const fee = (
   deal: MobilePlan,
   field: "simPrice" | "activationPrice" | "cancellationPrice",
 ) => getEffectiveFee(deal, operators.value, field);
-watch([targetDataGb, targetNetworks], () => {
-  showAllDeals.value = false;
-});
+watch(
+  filters,
+  (value) => {
+    showAllDeals.value = false;
+    // Sans passer par le routeur, qui ferait défiler la page à chaque réglage.
+    const query = filtersToQuery(value);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+    );
+  },
+  { deep: true },
+);
 async function retryDeals() {
   await Promise.all([dealRequest.refresh(), operatorRequest.refresh()]);
 }
 function resetFilters() {
-  targetDataGb.value = 20;
-  targetNetworks.value = ["Orange", "Bouygues", "SFR", "Free"];
+  filters.value = defaultFilters();
 }
 const config = useRuntimeConfig();
 const discordInviteUrl = computed(() =>
@@ -96,7 +112,13 @@ const discordInviteUrl = computed(() =>
       aria-label="Comparer les forfaits mobiles"
     >
       <div class="poster-controls">
-        <DataSlider v-model="targetDataGb" v-model:networks="targetNetworks" />
+        <DataSlider
+          v-model="filters.minimumData"
+          v-model:networks="filters.networks"
+          v-model:only5-g="filters.only5G"
+          v-model:minimum-eu-data="filters.minimumEuData"
+          v-model:hide-likely-increases="filters.hideLikelyIncreases"
+        />
         <OperatorRoster :operators="analyzedOperators" />
       </div>
       <section
@@ -107,6 +129,9 @@ const discordInviteUrl = computed(() =>
         <div class="poster-section-heading">
           <div class="poster-results-heading">
             <h2 id="results-title">Les forfaits mobiles</h2>
+            <p v-if="updatedAt" class="poster-updated-at">
+              Prix relevés le {{ updatedAt }}
+            </p>
           </div>
         </div>
         <div v-if="isLoading" class="poster-state" role="status">
@@ -181,7 +206,7 @@ const discordInviteUrl = computed(() =>
             <p>
               {{
                 deals.length
-                  ? "Essaie un autre volume de données ou sélectionne davantage de réseaux."
+                  ? "Essaie un autre volume de données ou retire un filtre."
                   : "Aucun forfait disponible pour le moment. Reviens un peu plus tard."
               }}
             </p>
@@ -217,9 +242,10 @@ const discordInviteUrl = computed(() =>
             >
           </p>
           <p>
-            On additionne les frais renseignés au prix du forfait. S'il en
-            manque, le montant affiché est un minimum : les frais inconnus
-            restent à vérifier.
+            On additionne les frais au prix du forfait. Quand un opérateur ne
+            les publie pas, on les estime : 10 € pour la carte SIM, 0 € pour
+            l'activation, 5 € pour la résiliation. La carte de l'offre indique
+            toujours ce qui est estimé.
           </p>
           <details class="poster-method-details">
             <summary>
@@ -227,12 +253,13 @@ const discordInviteUrl = computed(() =>
               <span aria-hidden="true">+</span>
             </summary>
             <p>
-              Les offres aux frais les mieux renseignés passent d'abord, puis le
-              coût sur 12 mois. À 0 Go, le tri se fait par prix mensuel.
+              De la moins chère à la plus chère sur 12 mois. À coût égal, celle
+              qui offre le plus de données passe devant.
             </p>
             <p>
               Une alerte signale les opérateurs privés du label Fairplay pour
-              leurs pratiques d'augmentation tarifaire.
+              leurs pratiques d'augmentation tarifaire. Leurs offres ne sont
+              jamais placées en tête s'il existe une alternative.
             </p>
           </details>
           <p class="poster-method-note">

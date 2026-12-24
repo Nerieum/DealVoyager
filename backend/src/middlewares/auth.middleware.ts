@@ -7,7 +7,9 @@ const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 
 function getClientIp(req: Request): string {
     const forwarded = req.headers['x-forwarded-for'];
-    if (typeof forwarded === 'string') return forwarded.split(',')[0].trim();
+    // Dernière adresse : celle ajoutée par notre reverse proxy. Les précédentes
+    // viennent du client, qui pourrait en changer à chaque essai.
+    if (typeof forwarded === 'string') return forwarded.split(',').at(-1)!.trim();
     return req.ip || req.socket.remoteAddress || 'unknown';
 }
 

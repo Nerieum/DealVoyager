@@ -51,6 +51,7 @@ export interface ScrapeOutcome {
   attempts: number;
   error?: string;
   purgeSkipped?: boolean;
+  warnings?: string[];
 }
 
 export interface ScrapeRunSummary {

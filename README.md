@@ -20,7 +20,7 @@ Il scrape automatiquement les prix des opérateurs (MNO/MVNO), puis les classe a
 
 ## Fonctionnalités principales
 
-- **Scraping automatisé et contrôlé** : Crawlee + Playwright/Cheerio pour 18 opérateurs, avec retries, sessions, limites de concurrence, détection des blocages et validation avant sauvegarde. Cron horaire, déclenchement manuel, détection 4G/5G et Data Europe/DOM.
+- **Scraping automatisé et contrôlé** : Crawlee + Playwright/Cheerio pour 19 opérateurs, avec retries, sessions, limites de concurrence, détection des blocages et validation avant sauvegarde. Cron horaire, déclenchement manuel, détection 4G/5G et Data Europe/DOM.
 - **Classement transparent sur 1 an** : tri basé sur le coût annuel total, avec prix mensuel x 12, carte SIM, frais d'activation et frais de résiliation. Score euro/Go calculé.
 - **Design néobrutaliste et dark mode** : interface avec bordures épaisses, contrastes forts, ombres nettes et dark mode dynamique. Inclut une page 404 sur-mesure.
 - **Filtrage avancé** : slider interactif de 0 à 500 Go, saisie directe au Go près et filtre exclusif par réseau (Orange, SFR, Bouygues, Free).
@@ -49,10 +49,22 @@ Il scrape automatiquement les prix des opérateurs (MNO/MVNO), puis les classe a
 | **Lebara** | MVNO | SFR | Oui |
 | **Lycamobile** | MVNO | Bouygues Telecom | Oui |
 | **Prixtel** | MVNO | SFR | Oui |
+| **Réglo Mobile** | MVNO | SFR | Oui (peut être bloqué, voir ci-dessous) |
 | **TeleCoop** | MVNO | Orange | Oui |
 | **Akeo Telecom** | MVNO | Orange / Bouygues Telecom | Oui |
 | **Nordnet** | MVNO | Orange | Oui |
 | **France Téléphone (Bleutel)** | MVNO | Orange / Bouygues Telecom | Oui |
+
+Le site de Réglo Mobile est protégé contre les robots. S'il refuse la collecte, l'opérateur est marqué « bloqué » et n'apparaît pas dans le comparateur : aucun contournement n'est tenté.
+
+### Qualité des données
+
+- Une offre qui n'est plus lue depuis 6 h disparaît du site ; elle est supprimée après 7 jours.
+- Un prix qui varie de plus de 40 % est retenu seulement après 3 collectes identiques.
+- Un frais connu n'est jamais remplacé par « inconnu », et un nouveau frais doit être lu 3 fois de suite.
+- Après 3 échecs d'affilée d'un opérateur, un message part dans le salon `DISCORD_ADMIN_CHANNEL_ID` (facultatif).
+
+`npm run test:scrapers:live`, dans `backend/`, lance une vraie collecte dans la base de `DATABASE_URL` et affiche ce qui a changé.
 
 ---
 
@@ -193,7 +205,19 @@ Pour permettre à votre communauté de recevoir des alertes automatiques lors de
    DISCORD_BOT_TOKEN=votre_token_app
    ```
 4. Redémarrez vos conteneurs (`docker compose up -d --build`). Le bouton "Inviter le Bot" de l'accueil utilisera désormais votre Client ID.
-5. Une fois le bot invité sur un serveur Discord, un administrateur doit taper la commande `/deal-setup` dans le salon souhaité pour activer l'envoi des notifications automatiques (Format Embed Néo-Brutaliste).
+5. Une fois le bot invité sur un serveur Discord, un membre ayant la permission « Gérer le serveur » tape `/deal-setup` dans le salon souhaité. Le bot y publie un message par collecte, seulement s'il y a un nouveau forfait ou un changement de prix ou de data. `/deal-stop` arrête les alertes.
+
+### 6. Mesure d'audience (Optionnel)
+
+[Umami](https://umami.is) compte les visites et les clics « Voir chez l'opérateur », sans cookie. Rien n'est chargé tant que `UMAMI_WEBSITE_ID` est vide.
+
+1. Renseignez `UMAMI_APP_SECRET` (`openssl rand -hex 32`), puis créez sa base :
+   `docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" umami'`
+2. Démarrez-le : `docker compose --profile audience up -d umami`
+3. Ouvrez `http://localhost:3002` (identifiants par défaut `admin` / `umami`) et **changez tout de suite le mot de passe**.
+4. Ajoutez le site, puis renseignez `UMAMI_URL=http://umami:3000` et `UMAMI_WEBSITE_ID` avant de relancer le frontend.
+
+Le script et les envois passent par le site (`/u/`) ; `/admin` n'est pas suivi.
 
 ---
 
@@ -204,7 +228,7 @@ Pour permettre à votre communauté de recevoir des alertes automatiques lors de
 | **Pas de credentials par défaut** | Aucun fallback `admin/secret`. Variables d'environnement obligatoires. |
 | **Comparaison timing-safe** | Mots de passe comparés via XOR constant-time (backend + frontend). |
 | **Sécurité par l'obscurité** | Le bouton `/admin` n'est pas affiché publiquement dans l'interface. |
-| **Rate limiting** | 10 tentatives max par IP sur 15 min (backend). |
+| **Rate limiting** | 10 tentatives max par IP sur 15 min (backend et page `/admin`). |
 | **API interne** | Le backend n'est pas exposé : les appels web passent par le proxy inverse Nitro du frontend. |
 | **Proxy de collecte** | Squid accepte uniquement le trafic du réseau Docker et n'expose aucun port public. |
 | **PostgreSQL isolé** | Port 5432 non exposé, accessible uniquement via le réseau Docker. |
@@ -219,8 +243,9 @@ Tous accessibles via le proxy frontend. Les routes marquees d'un cadenas necessi
 
 | Methode | Endpoint | Auth | Description |
 |---------|----------|------|-------------|
-| `GET` | `/deals` | | Toutes les offres triees par score. |
-| `GET` | `/stats` | | Etat du backend (nombre d'offres, dernier scraping, statut). |
+| `GET` | `/deals` | | Les offres a jour, triees par score. |
+| `GET` | `/stats` | | Nombre d'offres et date de la derniere collecte. |
+| `GET` | `/scrape` | Oui | Detail de la derniere collecte, operateur par operateur. |
 | `GET` | `/operators` | | Configuration par operateur (SIM, frais, fairplay). |
 | `POST` | `/scrape` | Oui | Declenche le scraping global. |
 | `PUT` | `/operators/:name/simprice` | Oui | Met a jour les frais (SIM, activation, resiliation). |
@@ -238,6 +263,7 @@ Deal-Voyager/
 │   │   ├── controllers/        # Logique de reponse HTTP
 │   │   ├── middlewares/        # Auth Basic + rate limiting
 │   │   ├── services/
+│   │   │   ├── quality.ts      # Controle des valeurs lues et fraicheur
 │   │   │   └── scrapers/       # Un fichier par operateur
 │   │   │       ├── sosh.scraper.ts
 │   │   │       ├── red.scraper.ts
@@ -253,10 +279,12 @@ Deal-Voyager/
 │   │   │       ├── lebara.scraper.ts
 │   │   │       ├── lycamobile.scraper.ts
 │   │   │       ├── prixtel.scraper.ts
+│   │   │       ├── reglo.scraper.ts
 │   │   │       ├── telecoop.scraper.ts
 │   │   │       ├── akeo.scraper.ts
 │   │   │       ├── nordnet.scraper.ts
 │   │   │       ├── francetelephone.scraper.ts
+│   │   │       ├── ei-telecom.ts   # Commun a NRJ, Auchan et Cdiscount
 │   │   │       └── types.ts
 │   │   ├── routes/
 │   │   └── lib/                # Prisma Client

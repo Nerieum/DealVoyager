@@ -52,3 +52,6 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run build
+      - name: Tests du classement et des filtres
+        working-directory: ./frontend
+        run: npm test

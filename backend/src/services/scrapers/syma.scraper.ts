@@ -42,8 +42,10 @@ export function parseSymaText(text: string): ScrapedPlan[] {
       network: 'SFR',
       networkGeneration: '5G',
       dataEuGb: euMatch ? Number.parseInt(euMatch[1], 10) : undefined,
-      simPrice: fees.simPrice ?? undefined,
-      activationPrice: fees.activationPrice ?? undefined,
+      // Les 10 € affichés comme « frais d'activation » sont le prix de la SIM
+      // (seul frais de la brochure tarifaire) : on ne les compte qu'une fois.
+      simPrice: fees.simPrice ?? fees.activationPrice ?? undefined,
+      activationPrice: 0,
       cancellationPrice: fees.cancellationPrice ?? 0,
     });
     planIndex += 1;

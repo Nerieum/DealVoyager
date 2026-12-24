@@ -381,7 +381,7 @@ export async function fetchFeesFromWebPage(url: string, operatorName: string): P
     try {
         console.log(`[${operatorName}] Lecture de la page tarifaire : ${url}`);
         const response = await fetch(url, {
-            headers: { 'accept-language': 'fr-FR,fr;q=0.9', 'user-agent': 'Mozilla/5.0 Deal-Voyager/2.3.3' },
+            headers: { 'accept-language': 'fr-FR,fr;q=0.9', 'user-agent': 'Mozilla/5.0 Deal-Voyager' },
             signal: AbortSignal.timeout(30_000),
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);

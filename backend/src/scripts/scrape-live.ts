@@ -1,57 +1,22 @@
-import { chromium } from 'playwright';
-import { operatorDefinitions, validateAndNormalizePlans } from '../services/scraper.service';
+import 'dotenv/config';
+import prisma from '../lib/prisma';
+import { scrapeOffers } from '../services/scraper.service';
 
-const concurrency = Math.max(1, Number.parseInt(process.env.SCRAPER_MAX_CONCURRENCY ?? '3', 10) || 3);
-const browser = await chromium.launch({ headless: process.env.SCRAPER_HEADLESS !== 'false' });
-const outcomes: Array<{ operator: string; offers: number; durationMs: number; error?: string }> = [];
-let cursor = 0;
+// Lance une vraie collecte, par le même chemin que la production, dans la base
+// de DATABASE_URL, puis affiche ce qui a changé.
+const key = (plan: { operator: string; planName: string }) => `${plan.operator} · ${plan.planName}`;
+const describe = (plan: { price: number; dataEuGb: number | null; networkGeneration: string | null; simPrice: number | null; activationPrice: number | null; cancellationPrice: number | null }) =>
+  `${plan.price} € | ${plan.networkGeneration ?? '?'} | UE ${plan.dataEuGb ?? '?'} | frais ${plan.simPrice ?? '?'}/${plan.activationPrice ?? '?'}/${plan.cancellationPrice ?? '?'}`;
 
-async function worker() {
-  while (cursor < operatorDefinitions.length) {
-    const definition = operatorDefinitions[cursor++];
-    const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1280, height: 960 } });
-    const page = await context.newPage();
-    page.setDefaultNavigationTimeout(60_000);
-    page.setDefaultTimeout(30_000);
-    const startedAt = Date.now();
-    try {
-      let navigationError: unknown;
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        try {
-          await page.goto(definition.url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-          navigationError = undefined;
-          break;
-        } catch (error) {
-          navigationError = error;
-          if (attempt < 2) await page.waitForTimeout(1000 * (attempt + 1));
-        }
-      }
-      if (navigationError) throw navigationError;
-      const rawPlans = await definition.scrapeFunction(page);
-      const plans = validateAndNormalizePlans(definition, rawPlans);
-      if (plans.length < definition.minOffers) {
-        throw new Error(`${plans.length}/${definition.minOffers} offre(s) minimum`);
-      }
-      outcomes.push({ operator: definition.name, offers: plans.length, durationMs: Date.now() - startedAt });
-    } catch (error) {
-      outcomes.push({
-        operator: definition.name,
-        offers: 0,
-        durationMs: Date.now() - startedAt,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    } finally {
-      await context.close();
-    }
-  }
+const before = new Map((await prisma.mobilePlan.findMany()).map((plan) => [key(plan), describe(plan)]));
+const summary = await scrapeOffers();
+const after = new Map((await prisma.mobilePlan.findMany({ orderBy: [{ operator: 'asc' }, { dataGb: 'asc' }] })).map((plan) => [key(plan), describe(plan)]));
+
+console.table(summary.outcomes.map(({ operator, status, offers, mode, durationMs, error }) => ({ operator, status, offers, mode, s: Math.round(durationMs / 1000), error: error?.slice(0, 80) })));
+for (const [name, value] of after) {
+  if (before.get(name) !== value) console.log(before.has(name) ? `~ ${name} : ${before.get(name)} → ${value}` : `+ ${name} : ${value}`);
 }
+for (const name of before.keys()) if (!after.has(name)) console.log(`- ${name}`);
 
-await Promise.all(Array.from({ length: Math.min(concurrency, operatorDefinitions.length) }, () => worker()));
-await browser.close();
-outcomes.sort((left, right) => left.operator.localeCompare(right.operator, 'fr'));
-console.table(outcomes);
-const failures = outcomes.filter((outcome) => outcome.error);
-if (failures.length > 0) {
-  console.error(`${failures.length} scraper(s) en échec : ${failures.map((failure) => failure.operator).join(', ')}`);
-  process.exitCode = 1;
-}
+await prisma.$disconnect();
+process.exit(summary.outcomes.every((outcome) => outcome.offers > 0) ? 0 : 1);

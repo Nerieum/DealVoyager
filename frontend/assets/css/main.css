@@ -29,8 +29,8 @@
     --shadow-neo: 4px 4px 0px 0px var(--shadow-color);
     --shadow-neo-hover: 2px 2px 0px 0px var(--shadow-color);
     --shadow-neo-lg: 8px 8px 0px 0px var(--shadow-color);
-    --font-sans: Outfit, "Space Grotesk", system-ui, sans-serif;
-    --font-display: "Space Grotesk", Outfit, sans-serif;
+    --font-sans: "Outfit Variable", "Space Grotesk Variable", system-ui, sans-serif;
+    --font-display: "Space Grotesk Variable", "Outfit Variable", sans-serif;
 }
 
 @layer base {

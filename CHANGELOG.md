@@ -2,6 +2,43 @@
 
 Toutes les modifications notables de ce projet sont documentées ici.
 
+## [2.5.0] - 2026-12-24
+
+### Collecte
+
+- **Prixtel** - L'ancienne page liste renvoyait 404 et 10 offres restaient figées au 5 novembre. La collecte part maintenant de l'accueil.
+- **Cdiscount** - Le forfait 200 Go était affiché à 29,99 €, le prix d'un smartphone, au lieu de 13,99 €. NRJ, Auchan et Cdiscount partagent désormais un même lecteur, limité à la carte de chaque offre.
+- **Contrôle des valeurs** - Une variation de prix de plus de 40 % ou un nouveau frais doit être lu 3 fois de suite avant d'être publié ; un frais connu n'est plus effacé par une lecture ratée.
+- **Offres périmées** - Une offre non revue depuis 6 h est masquée, puis supprimée après 7 jours.
+- **Frais** - Syma ne compte plus deux fois ses 10 € ; la carte SIM de La Poste Mobile (9,90 €) est lue.
+- **Réglo Mobile** - Lecteur réécrit pour le nouveau site. Sa protection anti-robot peut refuser la collecte : l'opérateur est alors marqué « bloqué ».
+- **Alerte de panne** - Message facultatif dans un salon Discord après 3 échecs d'affilée d'un opérateur.
+
+### Comparateur
+
+- **Classement** - Tri par coût sur 12 mois ; les frais non publiés sont estimés (SIM 10 €, activation 0 €, résiliation 5 €) et signalés sur l'offre. Une offre « Augmentation probable » n'est plus en tête s'il existe une alternative.
+- **Filtres** - 5G uniquement, data Europe minimum, masquer les hausses probables. L'adresse de la page garde les filtres.
+- **Date des prix** affichée au-dessus des résultats, et page 404 au style du site.
+
+### Discord
+
+- Un seul message par collecte, pour un nouveau forfait ou un changement de prix ou de data.
+- `/deal-setup` est réservé à « Gérer le serveur » ; `/deal-stop` arrête les alertes ; les salons supprimés sont retirés.
+
+### Sécurité, confidentialité et référencement
+
+- Page `/admin` limitée à 10 essais par quart d'heure, entrées de l'API validées, erreurs internes retirées de `/stats`, en-têtes de sécurité.
+- Polices hébergées sur le site : plus d'appel à Google Fonts.
+- Mesure d'audience Umami, facultative et sans cookie.
+- `robots.txt`, `sitemap.xml`, langue de la page, adresse canonique et image de partage.
+- Le démarrage n'accepte plus un changement de schéma qui effacerait des données.
+
+### Maintenance
+
+- Playwright 1.66.1 et mises à jour compatibles. Crawlee 4 et Prisma 8 sont reportés.
+- La reconstruction du lundi n'utilise plus le cache.
+- Retrait de dépendances inutilisées et du workflow npm.
+
 ## [2.4.2] - 2026-11-09
 
 ### Publication des images Docker

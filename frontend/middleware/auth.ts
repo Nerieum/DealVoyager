@@ -1,4 +1,7 @@
 import { setResponseHeader, sendError, createError } from 'h3'
+import { AttemptLimiter } from '../utils/attempt-limiter'
+
+const limiter = new AttemptLimiter()
 
 function timingSafeCompare(a: string, b: string): boolean {
     if (a.length !== b.length) {
@@ -36,6 +39,15 @@ export default defineNuxtRouteMiddleware((to, from) => {
             return sendError(event, createError({ statusCode: 500, statusMessage: 'Server auth not configured' }))
         }
 
+        // Dernière adresse : celle ajoutée par notre reverse proxy.
+        const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1)?.trim()
+        const clientIp = forwarded || req.socket.remoteAddress || 'inconnu'
+        const retryAfter = limiter.retryAfter(clientIp)
+        if (retryAfter > 0) {
+            setResponseHeader(event, 'Retry-After', retryAfter)
+            return sendError(event, createError({ statusCode: 429, statusMessage: 'Trop de tentatives' }))
+        }
+
         if (authHeader && authHeader.startsWith('Basic ')) {
             try {
                 const token = authHeader.split(' ')[1]
@@ -47,12 +59,14 @@ export default defineNuxtRouteMiddleware((to, from) => {
                 const password = decoded.substring(separatorIndex + 1)
 
                 if (timingSafeCompare(username, validUsername) && timingSafeCompare(password, validPassword)) {
+                    limiter.reset(clientIp)
                     useState<string | null>('authToken', () => authHeader)
                     return
                 }
             } catch {
                 // fall through to 401
             }
+            limiter.recordFailure(clientIp)
         }
 
         setResponseHeader(event, 'WWW-Authenticate', 'Basic realm="Deal-Voyager Admin"')
