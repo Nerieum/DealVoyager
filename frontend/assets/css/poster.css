@@ -1168,6 +1168,15 @@
   color: var(--poster-muted);
   font: 400 13px "Outfit Variable", Arial, sans-serif;
 }
+.poster-fees-warning {
+  display: block;
+  max-width: 330px;
+  margin-top: 8px;
+  color: var(--poster-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+}
 .poster-fees-source a {
   font-size: 13px;
   text-decoration: underline;

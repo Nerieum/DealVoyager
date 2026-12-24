@@ -7,6 +7,7 @@ import {
   getOperatorFeeRows,
   type FeeField,
   type FeeRange,
+  type OperatorFeeRow,
 } from "../utils/deals";
 import { getOperatorBrand } from "../utils/operators";
 
@@ -70,6 +71,15 @@ const formatAmount = (value: number) => `${amount(value)}\u00a0€`;
 const formatRange = ({ min, max }: FeeRange) =>
   min === max ? formatAmount(min) : `${amount(min)} à ${formatAmount(max)}`;
 
+/**
+ * France Téléphone se contredit : 49 € dans ses CGV et ses tarifs, « arrêter ne
+ * coûte rien » dans sa FAQ. La note disparaît si le montant lu change.
+ */
+const feeNote = (row: OperatorFeeRow) =>
+  row.operator === "France Téléphone" && row.cancellationPrice?.max === 49
+    ? "49\u00a0€ de résiliation selon ses CGV et ses tarifs, mais sa FAQ dit qu'il n'y a pas de frais (vérifié le 24/12/2026)."
+    : null;
+
 async function retry() {
   await Promise.all([dealRequest.refresh(), operatorRequest.refresh()]);
 }
@@ -132,6 +142,9 @@ async function retry() {
                 row.operator
               }}</span></span
             >
+            <small v-if="feeNote(row)" class="poster-fees-warning">{{
+              feeNote(row)
+            }}</small>
           </th>
           <td
             v-for="field in feeFields"
