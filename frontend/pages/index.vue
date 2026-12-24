@@ -247,6 +247,11 @@ const discordInviteUrl = computed(() =>
             l'activation, 5 € pour la résiliation. La carte de l'offre indique
             toujours ce qui est estimé.
           </p>
+          <p>
+            <NuxtLink to="/frais" class="poster-text-link"
+              >Voir les frais de chaque opérateur</NuxtLink
+            >
+          </p>
           <details class="poster-method-details">
             <summary>
               Comment sont classées les offres ?

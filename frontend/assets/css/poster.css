@@ -1085,6 +1085,101 @@
   font-size: 11px;
 }
 
+/* Page des frais */
+.poster-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.poster-text-link {
+  color: var(--poster-ink);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.poster-fees {
+  padding-block: 40px 56px;
+}
+.poster-fees-intro {
+  margin-bottom: 28px;
+}
+.poster-fees-intro h1 {
+  font:
+    700 46px/1.05 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.045em;
+}
+.poster-fees-intro h1 span {
+  font-style: italic;
+  font-weight: 400;
+}
+.poster-fees-intro p:not(.poster-updated-at) {
+  max-width: 640px;
+  margin-top: 16px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.poster-fees-table {
+  width: 100%;
+  border: var(--poster-frame-border);
+  border-collapse: collapse;
+  background: var(--poster-surface);
+  box-shadow: var(--poster-frame-shadow);
+  font-variant-numeric: tabular-nums;
+}
+.poster-fees-table :is(th, td) {
+  padding: 12px 16px;
+  text-align: right;
+}
+.poster-fees-table :is(th:first-child) {
+  text-align: left;
+}
+.poster-fees-table thead th {
+  border-bottom: var(--poster-frame-border);
+  font-size: 13px;
+  font-weight: 600;
+}
+.poster-fees-table tbody tr + tr {
+  border-top: 1px solid var(--poster-soft-line);
+}
+.poster-fees-table td {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.poster-fees-table .poster-fees-total {
+  background: #f0edff;
+  color: var(--poster-violet);
+  font:
+    600 19px/1.2 "Space Grotesk Variable",
+    sans-serif;
+}
+.dark .poster-fees-table .poster-fees-total {
+  background: #302c46;
+  color: #c3baff;
+}
+.poster-fees-total small {
+  font-size: 12px;
+  font-weight: 500;
+}
+.poster-fees-unknown {
+  color: var(--poster-muted);
+  font: 400 13px "Outfit Variable", Arial, sans-serif;
+}
+.poster-fees-source a {
+  font-size: 13px;
+  text-decoration: underline;
+}
+.poster-fees-note {
+  max-width: 640px;
+  margin-top: 24px;
+  color: var(--poster-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
 @media (max-width: 1199px) {
   .poster-comparator-layout {
     grid-template-columns: 240px minmax(0, 1fr);
@@ -1444,5 +1539,62 @@
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .poster-fees-intro h1 {
+    font-size: 36px;
+  }
+  .poster-fees-table,
+  .poster-fees-table tbody {
+    display: block;
+  }
+  .poster-fees-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .poster-fees-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 8px;
+    padding: 14px;
+  }
+  .poster-fees-table tbody :is(th, td) {
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .poster-fees-table tbody th {
+    grid-area: 1 / 1 / auto / span 2;
+    align-self: center;
+  }
+  .poster-fees-table .poster-fees-total {
+    grid-area: 1 / 3;
+    align-self: center;
+    padding: 6px 8px;
+    text-align: right;
+  }
+  .poster-fees-total small {
+    display: block;
+  }
+  .poster-fees-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--poster-muted);
+    font-size: 12px;
+  }
+  .poster-fees-table .poster-fees-source {
+    grid-column: 1 / -1;
+  }
+  .poster-fees-source:empty {
+    display: none;
+  }
+  .poster-fees-source a {
+    display: inline-block;
+    padding-block: 6px;
   }
 }

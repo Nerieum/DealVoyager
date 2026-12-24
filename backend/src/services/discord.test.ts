@@ -8,7 +8,7 @@ const plan = (overrides: Partial<Plan> = {}): Plan => ({
   id: 1, operator: 'NRJ Mobile', planName: 'Forfait NRJ', price: 17.49, dataGb: 9999, calls: null, sms: null,
   network: 'Bouygues Telecom', networkGeneration: '5G', dataEuGb: 42, score: null, simPrice: null, activationPrice: null,
   cancellationPrice: null, url: 'https://exemple.test', createdAt: new Date(), updatedAt: new Date(), lastSeenAt: new Date(),
-  pending: null, ...overrides,
+  pending: null, feeSourceUrl: null, ...overrides,
 });
 
 test('les alertes disent « Illimité » et montrent l’ancien et le nouveau prix', () => {

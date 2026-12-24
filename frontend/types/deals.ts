@@ -13,6 +13,7 @@ export interface MobilePlan {
   networkGeneration: string | null;
   dataEuGb: number | null;
   score: number | null;
+  feeSourceUrl: string | null;
   url: string | null;
 }
 

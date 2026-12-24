@@ -26,6 +26,7 @@ Il scrape automatiquement les prix des opérateurs (MNO/MVNO), puis les classe a
 - **Filtrage avancé** : slider interactif de 0 à 500 Go, saisie directe au Go près et filtre exclusif par réseau (Orange, SFR, Bouygues, Free).
 - **Bot Discord dédié** : alertes de nouveaux forfaits formatées en temps réel pour vos serveurs.
 - **Liens directs sans affiliation** : accès en un clic aux pages opérateurs, zéro tracking.
+- **Page des frais** : `/frais` compare les frais de chaque opérateur, avec un lien vers leur source officielle.
 - **Control Room** : panneau d'administration hybride, accessible uniquement via `/admin` et protégé par Basic Auth, avec suivi du scraping en temps réel, gestion des frais par opérateur, label "Fairplay" et bouton de purge de la base.
 - **Déploiement Docker sécurisé** : stack complète (frontend, backend, BDD) avec credentials configurables via `.env`, proxy interne Nitro et zéro port exposé inutilement.
 

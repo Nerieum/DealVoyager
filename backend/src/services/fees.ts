@@ -235,17 +235,32 @@ async function readYouPriceCart(page: Page) {
   return parseYouPriceCart(await page.evaluate(() => document.body.innerText));
 }
 
+/**
+ * Opérateurs dont la source à montrer est la page des offres, et non le premier
+ * document lu : lien d'ajout au panier chez TeleCoop, simple complément chez Lebara
+ * et YouPrice, dont le panier s'ouvre depuis la page des offres.
+ */
+const SHOW_OFFERS_PAGE = new Set(['TeleCoop', 'Lebara', 'YouPrice']);
+
 /** Une source en panne ne doit pas empêcher d'enregistrer les prix : les frais connus restent en base. */
-export async function readOperatorFees(operator: string, context: Omit<FeeContext, 'read'>): Promise<OperatorFees> {
+export async function readOperatorFees(operator: string, context: Omit<FeeContext, 'read'>): Promise<OperatorFees & { sourceUrl: string | null }> {
   const reader = feeReaders[operator];
-  if (!reader) return NO_FEES;
+  if (!reader) return { ...NO_FEES, sourceUrl: null };
+  let sourceUrl = SHOW_OFFERS_PAGE.has(operator) ? context.url : null;
   try {
-    const fees = await reader({ ...context, read: readDocument });
+    const fees = { ...NO_FEES, ...await reader({
+      ...context,
+      read: (url) => {
+        sourceUrl ??= url;
+        return readDocument(url);
+      },
+    }) };
     console.log(`[${operator}] Frais officiels : SIM ${fees.simPrice ?? '?'} €, activation ${fees.activationPrice ?? '?'} €, résiliation ${fees.cancellationPrice ?? '?'} €`);
-    return { ...NO_FEES, ...fees };
+    const found = Object.values(fees).some((fee) => fee != null);
+    return { ...fees, sourceUrl: found ? sourceUrl ?? context.url : null };
   } catch (error) {
     console.warn(`[${operator}] Source des frais illisible : ${error instanceof Error ? error.message : error}`);
-    return NO_FEES;
+    return { ...NO_FEES, sourceUrl: null };
   }
 }
 

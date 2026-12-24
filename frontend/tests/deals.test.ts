@@ -8,12 +8,13 @@ import {
   filtersFromQuery,
   filtersToQuery,
   getAnnualCost,
+  getOperatorFeeRows,
 } from "../utils/deals.ts";
 
 let id = 0;
 const deal = (operator: string, price: number, overrides: Partial<MobilePlan> = {}): MobilePlan => ({
   id: (id += 1), operator, planName: operator, price, dataGb: 100, network: "SFR", networkGeneration: "5G", dataEuGb: 20,
-  simPrice: null, activationPrice: null, cancellationPrice: null, calls: null, sms: null, score: null, url: null, ...overrides,
+  simPrice: null, activationPrice: null, cancellationPrice: null, calls: null, sms: null, score: null, feeSourceUrl: null, url: null, ...overrides,
 });
 const flagged = (operatorName: string): OperatorSettings => ({
   operatorName, isFairplay: false, simPrice: null, activationPrice: null, cancellationPrice: null,
@@ -24,6 +25,27 @@ test("un frais inconnu est estimé, un frais nul reste nul", () => {
   assert.deepEqual(getAnnualCost(10, { simPrice: null, activationPrice: 0, cancellationPrice: null }), {
     total: 135, estimated: ["simPrice", "cancellationPrice"],
   });
+});
+
+test("les frais par opérateur : du moins cher au plus cher, les incomplets à la fin", () => {
+  const sim = (simPrice: number) => ({ simPrice, activationPrice: 0, cancellationPrice: 5, feeSourceUrl: "https://nrj.test/tarifs.pdf" });
+  const rows = getOperatorFeeRows([
+    deal("France Téléphone", 5, { simPrice: 0, activationPrice: 10, cancellationPrice: 49 }),
+    deal("NRJ", 2, sim(5)), deal("NRJ", 8, sim(1)),
+    deal("Coriolis", 5, { simPrice: 0, activationPrice: 10 }), deal("Akeo", 5),
+  ], []);
+  assert.deepEqual(rows.map((row) => [row.operator, row.total, row.isComplete]), [
+    ["NRJ", { min: 6, max: 10 }, true], ["France Téléphone", { min: 59, max: 59 }, true],
+    ["Coriolis", { min: 10, max: 10 }, false], ["Akeo", null, false],
+  ]);
+  assert.deepEqual(rows[0].simPrice, { min: 1, max: 5 });
+  assert.equal(rows[0].sourceUrl, "https://nrj.test/tarifs.pdf");
+});
+
+test("un frais saisi à la main ne renvoie pas vers la source lue", () => {
+  const manual: OperatorSettings = { operatorName: "NRJ", isFairplay: true, simPrice: null, activationPrice: 3, cancellationPrice: null };
+  const [row] = getOperatorFeeRows([deal("NRJ", 2, { simPrice: 1, activationPrice: 0, cancellationPrice: 5, feeSourceUrl: "https://nrj.test" })], [manual]);
+  assert.deepEqual([row.total, row.sourceUrl], [{ min: 9, max: 9 }, null]);
 });
 
 test("une offre moins chère aux frais inconnus passe devant une offre chère aux frais connus", () => {

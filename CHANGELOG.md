@@ -2,6 +2,11 @@
 
 Toutes les modifications notables de ce projet sont documentées ici.
 
+## [2.6.0] - 2026-12-24
+
+- **Page « Les frais »** - `/frais` liste la carte SIM, l'activation et la résiliation de chaque opérateur, du moins cher au plus cher, avec le lien vers la source officielle. Les montants viennent de la collecte et un frais non publié est indiqué comme tel, sans estimation.
+- La source des frais est enregistrée avec chaque offre (`feeSourceUrl`).
+
 ## [2.5.1] - 2026-12-24
 
 ### Frais

@@ -586,7 +586,7 @@ async function enrichAndPersistPlans(
   const previousPlans = await prisma.mobilePlan.findMany({
     where: { operator: { in: operatorNames } },
   });
-  const fees = await readOperatorFees(definition.name, feeSource);
+  const { sourceUrl, ...fees } = await readOperatorFees(definition.name, feeSource);
   for (const plan of plans) {
     // Une SIM lue sur l'offre elle-même (1 € ou 5 € selon le forfait) reste prioritaire.
     plan.simPrice ??= fees.simPrice ?? undefined;
@@ -601,7 +601,7 @@ async function enrichAndPersistPlans(
   }
   for (const plan of plans) {
     try {
-      warnings.push(...await persistPlan(definition, plan, changes));
+      warnings.push(...await persistPlan(definition, plan, changes, sourceUrl));
     } catch (error) {
       saveErrors += 1;
       console.error(`[${definition.name}] Sauvegarde impossible pour ${plan.planName} :`, error);
@@ -630,7 +630,7 @@ async function enrichAndPersistPlans(
   return { saveErrors, purgeSkipped: false, warnings };
 }
 
-async function persistPlan(definition: OperatorDefinition, plan: ScrapedPlan, changes: DealChange[]): Promise<string[]> {
+async function persistPlan(definition: OperatorDefinition, plan: ScrapedPlan, changes: DealChange[], feeSourceUrl: string | null): Promise<string[]> {
   const existing = await prisma.mobilePlan.findFirst({
     where: {
       operator: definition.name,
@@ -648,6 +648,8 @@ async function persistPlan(definition: OperatorDefinition, plan: ScrapedPlan, ch
     simPrice: plan.simPrice ?? null,
     activationPrice: plan.activationPrice ?? null,
     cancellationPrice: plan.cancellationPrice ?? null,
+    // Source illisible cette fois : l'ancienne reste celle des frais conservés.
+    feeSourceUrl: feeSourceUrl ?? undefined,
     url: plan.url ?? definition.url,
     lastSeenAt: new Date(),
   };

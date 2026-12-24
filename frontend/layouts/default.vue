@@ -117,6 +117,7 @@ useHead({
         </NuxtLink>
         <nav class="poster-navigation" aria-label="Navigation principale">
           <NuxtLink to="/#comparer">Comparer</NuxtLink
+          ><NuxtLink to="/frais">Les frais</NuxtLink
           ><NuxtLink to="/#methode">La méthode</NuxtLink
           ><NuxtLink to="/#discord">Discord</NuxtLink>
         </nav>

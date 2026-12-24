@@ -49,6 +49,64 @@ export function getAnnualCost(
   };
 }
 
+export interface FeeRange {
+  min: number;
+  max: number;
+}
+
+export interface OperatorFeeRow extends Record<FeeField, FeeRange | null> {
+  operator: string;
+  /** Somme des frais publiés, `null` s'il n'y en a aucun. */
+  total: FeeRange | null;
+  /** Faux s'il manque au moins un frais : le total est alors un minimum. */
+  isComplete: boolean;
+  sourceUrl: string | null;
+}
+
+const toRange = (values: number[]): FeeRange | null =>
+  values.length ? { min: Math.min(...values), max: Math.max(...values) } : null;
+
+/** Frais réels de chaque opérateur, sans estimation, du moins cher au plus cher. */
+export function getOperatorFeeRows(
+  deals: MobilePlan[],
+  operators: OperatorSettings[],
+): OperatorFeeRow[] {
+  const names = [...new Set(deals.map((deal) => deal.operator))];
+  const rows = names.map((operator): OperatorFeeRow => {
+    const plans = deals.filter((deal) => deal.operator === operator);
+    const fees = plans.map((deal) =>
+      feeFields.map((field) => getEffectiveFee(deal, operators, field)),
+    );
+    const settings = operators.find((item) => item.operatorName === operator);
+    const range = (index: number) =>
+      toRange(fees.flatMap((values) => values[index] ?? []));
+    return {
+      operator,
+      simPrice: range(0),
+      activationPrice: range(1),
+      cancellationPrice: range(2),
+      total: toRange(
+        fees
+          .filter((values) => values.some((value) => value != null))
+          .map((values) =>
+            values.reduce<number>((total, value) => total + (value ?? 0), 0),
+          ),
+      ),
+      isComplete: fees.every((values) => values.every((value) => value != null)),
+      // Un montant saisi dans l'administration ne vient pas de cette source.
+      sourceUrl: feeFields.some((field) => settings?.[field] != null)
+        ? null
+        : (plans.find((deal) => deal.feeSourceUrl)?.feeSourceUrl ?? null),
+    };
+  });
+  return rows.sort(
+    (a, b) =>
+      Number(b.isComplete) - Number(a.isComplete) ||
+      (a.total?.max ?? Infinity) - (b.total?.max ?? Infinity) ||
+      a.operator.localeCompare(b.operator, "fr"),
+  );
+}
+
 export const isFairplayOperator = (
   operatorName: string,
   operators: OperatorSettings[],
