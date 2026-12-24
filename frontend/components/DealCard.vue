@@ -14,6 +14,8 @@ const props = defineProps<{
   deal: MobilePlan;
   isFairplay: boolean;
   isStarOffer?: boolean;
+  /** Coût sur 12 mois de l'offre en tête. */
+  bestCost?: number;
   simPrice: number | null;
   activationPrice: number | null;
   cancellationPrice: number | null;
@@ -48,9 +50,7 @@ const formatFee = (value: number | null, field: FeeField) =>
     :aria-labelledby="`offer-${deal.id}`"
   >
     <div class="poster-ticket-main">
-      <div v-if="isStarOffer" class="poster-ticket-topline">
-        <span class="poster-ranking">En tête du classement</span>
-      </div>
+      <p v-if="isStarOffer" class="poster-ranking">En tête du classement</p>
       <OperatorBadge
         :name="deal.operator"
         :network="deal.network || 'Non renseigné'"
@@ -58,17 +58,17 @@ const formatFee = (value: number | null, field: FeeField) =>
       />
       <h3 :id="`offer-${deal.id}`">{{ deal.planName }}</h3>
       <div class="poster-plan-features">
-        <span class="poster-data-amount"
-          >{{ formatData(deal.dataGb) }}<small>en France</small></span
-        >
-        <span
-          v-if="deal.dataEuGb != null && deal.dataEuGb > 0"
-          class="poster-eu-data"
+        <span>{{ formatData(deal.dataGb) }}<small>en France</small></span>
+        <span v-if="deal.dataEuGb"
           >{{ formatData(deal.dataEuGb) }}<small>Europe / DOM</small></span
         >
       </div>
       <p v-if="!isFairplay" class="poster-price-warning">
-        <span aria-hidden="true">!</span> Augmentation probable
+        Augmentation probable{{
+          bestCost != null && annualCost.total < bestCost
+            ? " : moins cher, mais jamais classé premier"
+            : ""
+        }}
       </p>
     </div>
     <div class="poster-ticket-price">
@@ -76,18 +76,14 @@ const formatFee = (value: number | null, field: FeeField) =>
         class="poster-monthly-price"
         :aria-label="`${formatMoney(deal.price)} par mois`"
       >
-        <span
-          >{{ priceParts[0]
-          }}<span class="poster-price-decimals"
-            >,{{ priceParts[1] }}</span
-          ></span
-        ><span class="poster-price-unit">€<small>/ mois</small></span>
+        {{ priceParts[0] }},{{ priceParts[1]
+        }}<span class="poster-price-unit">€</span><small>par mois</small>
       </div>
       <p class="poster-annual-price">
         <span>{{
           hasEstimatedFees ? "Estimation sur 12 mois" : "Total sur 12 mois"
         }}</span
-        ><strong>{{ formatMoney(annualCost.total) }}</strong>
+        >{{ " " }}<strong>{{ formatMoney(annualCost.total) }}</strong>
       </p>
       <p v-if="hasEstimatedFees" class="poster-unknown-fees">
         Frais estimés : {{ estimatedLabel }}.
@@ -101,15 +97,13 @@ const formatFee = (value: number | null, field: FeeField) =>
         class="poster-button poster-offer-link"
         data-umami-event="Voir chez l'opérateur"
         :data-umami-event-operateur="deal.operator"
-        >Voir chez l'opérateur <span aria-hidden="true">↗</span></a
+        >Voir chez l'opérateur</a
       ><span v-else class="poster-link-unavailable"
         >Lien opérateur indisponible</span
       >
     </div>
     <details class="poster-ticket-details">
-      <summary>
-        Détails du forfait et des frais <span aria-hidden="true">+</span>
-      </summary>
+      <summary>Détails du forfait et des frais</summary>
       <dl>
         <div v-if="deal.calls">
           <dt>Appels</dt>

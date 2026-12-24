@@ -28,6 +28,19 @@ export const operatorBrands: Record<string, OperatorBrand> = {
 };
 
 export const analyzedOperatorNames = Object.keys(operatorBrands);
+
+// Provenance dans public/networks/sources.json.
+export const networkLogos: Record<string, string> = {
+  Orange: "/networks/orange.svg",
+  Bouygues: "/networks/bouygues.png",
+  SFR: "/networks/sfr.svg",
+  Free: "/operators/free.svg",
+};
+
+/** Free Mobile se choisit par son réseau, où il est seul. */
+export const miniOperatorNames = analyzedOperatorNames.filter(
+  (name) => name !== "Free Mobile",
+);
 const normalizeName = (name: string) =>
   name
     .normalize("NFD")

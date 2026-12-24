@@ -1,454 +1,390 @@
-/* Public catalogue. The administration keeps its existing styles. */
+/* Affiche en papier découpé : aplats vifs, bords de travers, ni contour ni ombre. */
 .poster-site {
-  --poster-paper: #f4f0e8;
-  --poster-surface: var(--card);
-  --poster-ink: #25241f;
-  --poster-muted: #67645a;
-  --poster-line: #292820;
-  --poster-soft-line: #d1ccc1;
-  --poster-yellow: #ffd000;
-  --poster-pink: #ffb0e6;
-  --poster-violet: #5146d5;
-  --poster-focus: #5146d5;
-  --poster-grain: rgb(41 40 32 / 8%);
-  --poster-doodle: #5146d5;
-  --border: #292820;
-  min-height: 100vh;
-  position: relative;
-  isolation: isolate;
+  --yellow: #ffd60a;
+  --blue: #1449d6;
+  --pink: #df1160;
+  --sky: #8fd3ff;
+  --ink: #171310;
+  --text: var(--ink);
+  --backdrop: var(--yellow);
+  --track: #fff;
+  --answer: var(--blue);
+  --paper: #fff;
+  --sheet: #e6edfb;
+  --sheet-hover: #cfdefa;
+  --price-sheet: #bfe2ff;
+  --price: var(--blue);
+  --warning: #a30c46;
+  --muted-text: #4b5468;
+  --button: var(--blue);
+  --button-hover: #0d37a8;
+  --button-text: #fff;
+  --font-title: "Londrina Solid", "Arial Narrow", sans-serif;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--poster-paper);
-  background-image: radial-gradient(
-    var(--poster-grain) 0.7px,
-    transparent 0.8px
-  );
-  background-size: 7px 7px;
-  color: var(--poster-ink);
-  font-family: "Outfit Variable", Arial, sans-serif;
-  --poster-frame-border: 2px solid var(--poster-line);
-  --poster-frame-shadow: var(--shadow-neo);
+  overflow-x: clip;
+  background: var(--backdrop);
+  color: var(--text);
+  font: 400 18px/1.45 "Atkinson Hyperlegible Next Variable", sans-serif;
 }
+
+/* Vol de nuit. */
 .dark .poster-site {
-  --poster-paper: #22231f;
-  --poster-ink: #f4f0e8;
-  --poster-muted: #c0bcaf;
-  --poster-line: #ded9cb;
-  --poster-soft-line: #53554b;
-  --poster-focus: #b9b2ff;
-  --poster-grain: rgb(244 240 232 / 7%);
-  --poster-doodle: #b9b2ff;
-  --border: #ded9cb;
+  color-scheme: dark;
+  --text: #f3f5ff;
+  --backdrop: #0a1335;
+  --track: #3a4a86;
+  --answer: var(--yellow);
+  --paper: #151f45;
+  --sheet: #24315f;
+  --sheet-hover: #31417a;
+  --price-sheet: #34468a;
+  --price: #fff;
+  --warning: #ffa9c6;
+  --muted-text: #bcc7ea;
+  --button: var(--sky);
+  --button-hover: #bfe2ff;
+  --button-text: var(--ink);
 }
-.poster-background-art {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
+
+.poster-site ::selection {
+  background: var(--pink);
+  color: #fff;
 }
-.poster-margin-mark {
-  display: none;
-  position: absolute;
-  width: clamp(52px, calc((100vw - 1248px) / 2), 88px);
+.poster-site :is(a, button, input, select, summary):focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
 }
-@media (min-width: 1360px) {
-  .poster-margin-mark {
-    display: block;
-  }
-  .poster-margin-star {
-    top: 390px;
-    left: max(8px, calc((100% - 1380px) / 4));
-    transform: rotate(-3deg);
-  }
-  .poster-margin-loop {
-    top: 680px;
-    right: max(8px, calc((100% - 1380px) / 4));
-    transform: rotate(3deg);
-  }
-  .poster-margin-sun {
-    top: 1250px;
-    left: max(8px, calc((100% - 1380px) / 4));
-  }
-}
-.poster-site *,
-.poster-site *::before,
-.poster-site *::after {
-  box-sizing: border-box;
-}
-.poster-site :is(button, input, a, summary):focus-visible {
-  outline: 3px solid var(--poster-focus);
-  outline-offset: 4px;
-}
-.poster-site :is(button, summary) {
+.poster-site :is(button, summary, select, label) {
   cursor: pointer;
 }
 .poster-site a {
   text-underline-offset: 4px;
 }
-.poster-site :is(section[id], main[id]) {
-  scroll-margin-top: 24px;
-}
+
 .poster-shell {
-  width: min(1200px, calc(100% - 64px));
+  width: 100%;
+  max-width: 1240px;
   margin-inline: auto;
-}
-.poster-page-content {
-  flex: 1;
-  min-width: 0;
+  padding-inline: 40px;
 }
 .poster-skip-link {
-  position: fixed;
-  z-index: 100;
-  top: 12px;
-  left: 12px;
-  padding: 12px 18px;
-  background: var(--poster-yellow);
-  color: #25241f;
+  position: absolute;
+  z-index: 10;
+  top: 8px;
+  left: 8px;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: #fff;
   transform: translateY(-200%);
 }
 .poster-skip-link:focus {
   transform: none;
 }
 
-.poster-masthead {
-  display: block;
-  border: var(--poster-frame-border);
-  box-shadow: var(--poster-frame-shadow);
-  background: var(--poster-surface);
-  margin-top: 20px;
-  padding: 0;
+/* Une feuille découpée se place derrière son contenu. */
+:is(
+  .poster-wordmark,
+  .poster-network-options button,
+  .operator-chip,
+  .poster-ticket,
+  .poster-ticket-price,
+  .poster-button,
+  .poster-discord,
+  .poster-discord-message
+) {
+  position: relative;
+  isolation: isolate;
 }
-.poster-masthead-bar {
-  min-height: 84px;
+:is(
+  .poster-wordmark,
+  .poster-network-options button,
+  .operator-chip,
+  .poster-ticket,
+  .poster-ticket-price,
+  .poster-button,
+  .poster-discord,
+  .poster-discord-message
+)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--fill);
+  clip-path: var(--cut);
+}
+
+/* En-tête */
+.poster-masthead {
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 18px 20px;
-}
-.poster-masthead-home .poster-masthead-bar {
-  border-bottom: var(--poster-frame-border);
+  justify-content: space-between;
+  gap: 20px;
+  height: 104px;
 }
 .poster-wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
+  --fill: var(--blue);
+  --cut: polygon(2% 9%, 98% 0, 100% 88%, 0 100%);
+  margin-left: -6px;
+  padding: 13px 22px 14px;
+  color: #fff;
+  font: 400 33px/1 var(--font-title);
+  white-space: nowrap;
 }
-.poster-brand-symbol {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 44px;
-  background: var(--poster-yellow);
-  color: #25241f;
-  border: 2px solid var(--poster-line);
-  box-shadow: 2px 2px 0 var(--shadow-color);
+.poster-wordmark svg {
+  position: absolute;
+  top: -20px;
+  right: -88px;
+  width: 112px;
+  overflow: visible;
 }
-.poster-brand-symbol svg {
-  width: 32px;
-  height: 32px;
-}
-.poster-wordmark > span:last-child {
-  font:
-    800 20px/0.95 "Outfit Variable",
-    Arial,
-    sans-serif;
-  letter-spacing: -0.05em;
-}
-.poster-wordmark > span:last-child > span {
-  display: block;
-}
-.poster-brand-period {
-  color: var(--poster-violet);
-}
-.dark .poster-brand-period {
-  color: var(--poster-pink);
+.poster-wordmark .line-ink {
+  stroke: var(--text);
+  stroke-width: 3;
 }
 .poster-navigation {
   display: flex;
   align-items: center;
-  gap: 26px;
-  margin-left: auto;
+  gap: 30px;
+  font-weight: 600;
 }
 .poster-navigation a {
-  font-size: 14px;
-  font-weight: 600;
-  padding-block: 12px;
-}
-.poster-navigation a:hover {
-  text-decoration: underline;
-}
-.poster-header-aside {
-  display: flex;
-  align-items: center;
+  padding-block: 10px;
+  text-decoration: underline 2px;
+  text-underline-offset: 5px;
 }
 .poster-theme-switch {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 2px solid var(--poster-line);
-  border-radius: 0;
-  background: var(--poster-surface);
-  box-shadow: 2px 2px 0 var(--shadow-color);
-}
-.poster-theme-switch:hover {
-  border-color: var(--poster-ink);
-}
-.poster-theme-switch svg {
-  width: 20px;
-  height: 20px;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
 }
 
-.poster-home {
-  padding-top: 28px;
-}
-.poster-intro {
-  padding: 24px 32px 28px;
+/* La question et l'avion */
+.poster-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+  gap: 20px;
+  align-items: center;
 }
 .poster-headline {
-  margin: 0;
-  font:
-    700 54px/0.99 Georgia,
-    "Times New Roman",
-    serif;
-  letter-spacing: -0.055em;
+  max-width: 9.5em;
+  font: 400 78px/0.98 var(--font-title);
+  text-wrap: balance;
 }
-.poster-headline > span {
-  font-style: italic;
-  font-weight: 400;
-  display: inline-block;
-  white-space: nowrap;
-  background: var(--poster-yellow);
-  color: #111111;
-  border: 4px solid var(--poster-line);
-  box-shadow: var(--poster-frame-shadow);
-  padding: 4px 12px 7px;
-  margin-top: 9px;
-  transform: rotate(-1deg);
+.poster-hero-question {
+  min-width: 0;
 }
-.poster-intro-copy {
-  max-width: 760px;
-  margin-top: 18px;
-  font-size: 17px;
-  line-height: 1.65;
+.poster-hero-answer {
+  margin-top: 26px;
+  color: var(--answer);
+  font: 900 64px/1 var(--font-title);
+}
+.poster-hero-answer a {
+  display: none;
+}
+.poster-range {
+  display: block;
+  width: 100%;
+  max-width: 540px;
+  height: 48px;
+  appearance: none;
+  background: none;
+  cursor: grab;
+}
+.poster-range::-webkit-slider-runnable-track {
+  height: 12px;
+  background: linear-gradient(
+    90deg,
+    var(--answer) var(--range-progress),
+    var(--track) var(--range-progress)
+  );
+}
+.poster-range::-moz-range-track {
+  height: 12px;
+  background: linear-gradient(
+    90deg,
+    var(--answer) var(--range-progress),
+    var(--track) var(--range-progress)
+  );
+}
+.poster-range::-webkit-slider-thumb {
+  width: 40px;
+  height: 44px;
+  margin-top: -16px;
+  appearance: none;
+  background: var(--pink);
+  clip-path: polygon(8% 6%, 94% 0, 100% 90%, 0 100%);
+}
+.poster-range::-moz-range-thumb {
+  width: 40px;
+  height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: var(--pink);
+  clip-path: polygon(8% 6%, 94% 0, 100% 90%, 0 100%);
+}
+
+.plane {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.plane-body {
+  transform-origin: 330px 280px;
+  transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.cargo {
+  opacity: 0;
+  transform: translateY(-90px);
+  transition:
+    transform 0.35s cubic-bezier(0.3, 0, 0.2, 1),
+    opacity 0.15s;
+}
+.cargo-on {
+  opacity: 1;
+  transform: none;
+}
+.fill-blue {
+  fill: #1449d6;
+}
+.fill-pink {
+  fill: #df1160;
+}
+.fill-yellow {
+  fill: #ffd60a;
+}
+.fill-sky {
+  fill: #8fd3ff;
+}
+.fill-white {
+  fill: #fff;
+}
+.fill-ink,
+.plane-propeller {
+  fill: #171310;
+}
+.dark .plane-propeller {
+  fill: #ffd60a;
+}
+.line-ink {
+  fill: none;
+  stroke: #171310;
+  stroke-width: 7;
+}
+.line-thin {
+  stroke-width: 4;
+}
+.line-eye {
+  fill: #fff;
+  stroke-width: 6;
+}
+
+/* La grande feuille blanche */
+.poster-page-content {
+  flex: 1;
+  display: grid;
+}
+.poster-page-content > div {
+  display: flex;
+  flex-direction: column;
+}
+.poster-paper {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  margin-top: -6px;
+  padding: 64px 0 96px;
+}
+.poster-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--paper);
+  clip-path: polygon(
+    0 34px,
+    38% 6px,
+    71% 26px,
+    100% 0,
+    100% calc(100% - 26px),
+    60% 100%,
+    24% calc(100% - 18px),
+    0 calc(100% - 4px)
+  );
 }
 .poster-comparator-layout {
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
+  grid-template-columns: 272px minmax(0, 1fr);
+  gap: 40px;
   align-items: start;
-  gap: 34px;
-}
-.poster-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-width: 0;
 }
 
-.poster-filter {
-  padding: 20px 18px;
-  background: var(--poster-surface);
-  border: 4px solid var(--poster-line);
-  box-shadow: 6px 6px 0 var(--shadow-color);
+/* Filtres */
+.poster-controls {
+  display: grid;
+  gap: 34px;
+  scroll-margin-top: 20px;
 }
-.poster-data-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.poster-data-heading h2 {
-  font-size: 17px;
-  font-weight: 600;
-}
-.poster-data-value {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  border-bottom: 1px solid var(--poster-line);
-}
-.poster-data-value input {
-  appearance: textfield;
-  -moz-appearance: textfield;
-  width: 68px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  text-align: right;
-  font:
-    500 36px/1.1 "Space Grotesk Variable",
-    sans-serif;
-}
-.poster-data-value input::-webkit-inner-spin-button,
-.poster-data-value input::-webkit-outer-spin-button {
-  appearance: none;
-  margin: 0;
-}
-.poster-data-value > span {
-  font:
-    400 12px "Space Grotesk Variable",
-    sans-serif;
-}
-.poster-range {
-  appearance: none;
-  display: block;
-  width: 100%;
-  height: 7px;
-  margin: 25px 0 12px;
-  border: 1px solid var(--poster-line);
-  border-radius: 0;
-  background: linear-gradient(
-    to right,
-    var(--poster-yellow) 0% var(--range-progress),
-    var(--poster-paper) var(--range-progress) 100%
-  );
-  cursor: pointer;
-}
-.poster-range::-webkit-slider-thumb {
-  appearance: none;
-  width: 15px;
-  height: 25px;
-  background: var(--poster-ink);
-  border: 2px solid var(--poster-surface);
-  border-radius: 0;
-  outline: 1px solid var(--poster-line);
-}
-.poster-range::-moz-range-thumb {
-  width: 15px;
-  height: 25px;
-  background: var(--poster-ink);
-  border: 2px solid var(--poster-surface);
-  border-radius: 0;
-  outline: 1px solid var(--poster-line);
-}
-.poster-range-limits {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--poster-muted);
-}
-.poster-networks {
-  min-width: 0;
-  border: 0;
-  padding: 0;
-  margin-top: 23px;
-}
-.poster-networks legend {
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: 9px;
+.poster-controls h2 {
+  margin-bottom: 12px;
+  font: 400 27px/1.1 var(--font-title);
 }
 .poster-network-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 .poster-network-options button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 8px 4px;
-  font-size: 11px;
-  font-weight: 500;
-  border: 1px solid var(--poster-soft-line);
-  background: var(--poster-paper);
-}
-.poster-network-options button[aria-pressed="false"] {
-  color: var(--poster-muted);
-  background: transparent;
-}
-.poster-network-options button:hover {
-  border-color: var(--poster-line);
-}
-.poster-network-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.poster-network-options svg {
-  width: 12px;
-  height: 12px;
-  flex-shrink: 0;
-}
-.poster-network-options button[aria-pressed="false"] svg {
-  visibility: hidden;
-}
-
-.poster-more-filters {
-  margin-top: 16px;
-  font-size: 13px;
-}
-.poster-more-filters summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 38px;
-  font-weight: 500;
-  cursor: pointer;
-  list-style: none;
-}
-.poster-more-filters summary::-webkit-details-marker {
-  display: none;
-}
-.poster-more-filters[open] summary span {
-  transform: rotate(45deg);
-}
-.poster-more-filters label {
+  --fill: var(--sheet);
+  --cut: polygon(
+    0 3px,
+    100% 0,
+    calc(100% - 3px) 100%,
+    3px calc(100% - 2px)
+  );
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 34px;
-  cursor: pointer;
+  min-height: 60px;
+  padding: 8px 9px;
+  font-size: 16px;
+  font-weight: 600;
 }
-.poster-more-filters input {
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-  accent-color: var(--poster-violet);
+.poster-network-options button:nth-child(even) {
+  --cut: polygon(
+    3px 0,
+    calc(100% - 2px) 3px,
+    100% calc(100% - 3px),
+    0 100%
+  );
 }
-.poster-more-filters .poster-eu-filter {
-  flex-wrap: wrap;
-  justify-content: space-between;
-  margin-top: 4px;
+.poster-network-options button:hover,
+.operator-chip:hover {
+  --fill: var(--sheet-hover);
 }
-.poster-more-filters select {
-  min-height: 38px;
-  padding: 6px 8px;
-  border: 1px solid var(--poster-soft-line);
-  background: var(--poster-paper);
-  color: inherit;
+.poster-network-options button[aria-pressed="true"] {
+  --fill: var(--blue);
+  color: #fff;
 }
-.poster-updated-at {
-  margin-top: 6px;
-  color: var(--poster-muted);
-  font-size: 13px;
-}
-
-/* Images retain their natural ratio inside a definite, unclipped flex frame. */
 .operator-logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 76px;
-  max-width: 100%;
-  height: 38px;
-  padding: 3px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 100%;
+  height: 40px;
+  padding: 5px;
   background: #fff;
-  overflow: visible;
+  clip-path: polygon(
+    2px 0,
+    100% 2px,
+    calc(100% - 2px) 100%,
+    0 calc(100% - 2px)
+  );
 }
 .operator-logo img {
-  display: block;
-  flex: none;
-  width: auto;
-  height: auto;
   min-width: 0;
   min-height: 0;
   max-width: 100%;
@@ -456,1154 +392,747 @@
   object-fit: contain;
 }
 .operator-logo-fallback {
-  display: block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+  width: 20px;
+  height: 20px;
 }
-.poster-operator-roster {
-  padding: 16px 12px 12px;
-  border: var(--poster-frame-border);
-  background: var(--poster-surface);
-  min-width: 0;
-  box-shadow: var(--poster-frame-shadow);
-}
-.poster-operator-roster h2 {
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 12px;
-}
-.poster-operator-roster ul {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+.poster-network-options .operator-logo {
+  width: 44px;
+  height: 44px;
   padding: 0;
-  margin: 0;
+}
+.poster-network-options button:nth-child(4) .operator-logo {
+  padding: 3px;
+}
+.poster-check {
+  position: absolute;
+  top: -5px;
+  right: -3px;
+  width: 19px;
+  height: 19px;
+}
+.poster-check-box {
+  fill: var(--paper);
+  stroke: #7b869c;
+  stroke-width: 1.5;
+}
+.poster-check-tick {
+  stroke: none;
+}
+[aria-pressed="true"] .poster-check-box {
+  fill: var(--pink);
+  stroke: none;
+}
+[aria-pressed="true"] .poster-check-tick {
+  stroke: #fff;
+}
+.poster-filter label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  margin-top: 13px;
+  font-size: 17px;
+}
+.poster-filter input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--pink);
+}
+.poster-filter .poster-eu-filter {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.poster-eu-filter select {
+  min-height: 40px;
+  padding: 0 8px;
+  background: var(--sheet);
+  color: var(--text);
+  font-weight: 600;
+}
+.poster-operator-filter-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.poster-operator-filter-heading button {
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.poster-operator-filter ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 11px 10px;
 }
 .operator-chip {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 5px 3px 4px;
-  background: #fff;
-  color: #25241f;
-  border: 1px solid #292820;
-  border-bottom: 3px solid var(--operator-color);
-}
-.operator-chip > span:last-child {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 27px;
+  --fill: var(--sheet);
+  --cut: polygon(
+    0 2px,
+    100% 0,
+    calc(100% - 3px) 100%,
+    2px calc(100% - 3px)
+  );
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  align-content: start;
   width: 100%;
-  font-size: 10.5px;
-  font-weight: 500;
-  text-align: center;
-  line-height: 1.2;
-  overflow-wrap: normal;
+  height: 100%;
+  padding: 9px 5px 8px;
+  font-size: 14px;
+  line-height: 1.15;
 }
-.operator-chip .operator-logo {
-  width: 100%;
-  padding: 3px 1px;
+li:nth-child(even) .operator-chip {
+  --cut: polygon(
+    3px 0,
+    calc(100% - 2px) 3px,
+    100% calc(100% - 2px),
+    0 100%
+  );
+}
+.operator-chip[aria-pressed="true"] {
+  --fill: var(--yellow);
+  color: var(--ink);
+  font-weight: 700;
 }
 
-.poster-results {
-  min-width: 0;
-}
-.poster-section-heading {
-  padding-bottom: 16px;
-  margin-bottom: 16px;
-  border-bottom: 2px solid var(--poster-line);
-}
-.poster-results-heading h2 {
-  font:
-    400 27px/1.2 Georgia,
-    "Times New Roman",
-    serif;
-  letter-spacing: -0.025em;
+/* Offres */
+.poster-offers {
+  display: grid;
+  gap: 20px;
 }
 .poster-ticket {
-  min-width: 0;
-  position: relative;
+  --fill: var(--sheet);
+  --cut: polygon(
+    0 9px,
+    100% 0,
+    calc(100% - 7px) 100%,
+    6px calc(100% - 6px)
+  );
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 230px;
-  border: var(--poster-frame-border);
-  background: var(--poster-surface);
-  box-shadow: var(--poster-frame-shadow);
+  grid-template-columns: minmax(0, 1fr) 262px;
+}
+li:nth-child(even) > .poster-ticket {
+  --cut: polygon(
+    7px 0,
+    calc(100% - 5px) 8px,
+    100% calc(100% - 7px),
+    0 100%
+  );
+}
+.poster-ticket-star {
+  --fill: var(--yellow);
+  --text: var(--ink);
+  --warning: #96093f;
+  --button: var(--ink);
+  --button-hover: #000;
+  --button-text: #fff;
+  color: var(--text);
 }
 .poster-ticket-main {
   min-width: 0;
-  padding: 20px;
-}
-.poster-ticket-topline {
-  margin-bottom: 12px;
+  padding: 26px 28px 14px 30px;
 }
 .poster-ranking {
-  font-size: 12px;
-  font-weight: 600;
+  margin-bottom: 12px;
+  font-size: 17px;
+  font-weight: 700;
 }
 .poster-operator {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  column-gap: 9px;
-  row-gap: 7px;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 17px;
 }
 .poster-operator-name {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 9px;
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 600;
+  gap: 12px;
+  font-weight: 700;
 }
 .poster-operator-name .operator-logo {
-  width: 64px;
-  height: 34px;
-  border-bottom: 2px solid var(--operator-color);
-}
-.poster-operator-network {
-  font-size: 12px;
-  color: var(--poster-muted);
+  width: 84px;
+  height: 42px;
 }
 .poster-network-generation {
-  font:
-    500 10px "Space Grotesk Variable",
-    sans-serif;
-  border: 1px solid var(--poster-soft-line);
-  padding: 2px 4px;
+  font-weight: 700;
 }
 .poster-ticket h3 {
-  margin-top: 11px;
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: -0.025em;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
+  margin-top: 14px;
+  font: 400 30px/1.12 var(--font-title);
+  overflow-wrap: break-word;
+}
+.poster-ticket-star h3 {
+  font-size: 42px;
 }
 .poster-plan-features {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 24px;
-  margin-top: 17px;
-}
-.poster-data-amount {
-  font:
-    600 34px/1.1 "Space Grotesk Variable",
-    sans-serif;
-  letter-spacing: -0.045em;
-}
-.poster-eu-data {
-  font:
-    500 23px/1.15 "Space Grotesk Variable",
-    sans-serif;
-  letter-spacing: -0.03em;
+  gap: 34px;
+  margin-top: 12px;
+  font: 400 27px/1.1 var(--font-title);
 }
 .poster-plan-features small {
   display: block;
-  font:
-    400 11px/1.5 "Outfit Variable",
-    Arial,
-    sans-serif;
-  color: var(--poster-muted);
-  letter-spacing: 0;
-  margin-top: 4px;
+  margin-top: 2px;
+  font: 400 16px/1.3 "Atkinson Hyperlegible Next Variable", sans-serif;
 }
 .poster-price-warning {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   margin-top: 14px;
-  color: #a1272b;
-  font-size: 12px;
-  font-weight: 500;
-}
-.poster-price-warning > span {
-  display: inline-grid;
-  place-items: center;
-  height: 14px;
-  width: 14px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  font-size: 10px;
-}
-.dark .poster-price-warning {
-  color: #ffb2b5;
+  color: var(--warning);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 .poster-ticket-price {
-  background: #f0edff;
+  --fill: var(--price-sheet);
+  --cut: polygon(
+    0 5px,
+    calc(100% - 6px) 0,
+    100% calc(100% - 8px),
+    9px 100%
+  );
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 20px;
-  border-left: 1px solid var(--poster-soft-line);
+  margin: -7px -9px 0 0;
+  padding: 26px 24px 24px 28px;
+}
+li:nth-child(even) .poster-ticket-price {
+  --cut: polygon(
+    8px 0,
+    100% 7px,
+    calc(100% - 7px) 100%,
+    0 calc(100% - 6px)
+  );
+}
+.poster-ticket-star .poster-ticket-price {
+  --fill: var(--pink);
+  --price: #fff;
+  color: #fff;
 }
 .poster-monthly-price {
-  color: var(--poster-violet);
   display: flex;
-  align-items: center;
-  gap: 7px;
-  font:
-    600 50px/1 "Space Grotesk Variable",
-    sans-serif;
-  letter-spacing: -0.06em;
-  font-variant-numeric: tabular-nums;
+  align-items: flex-end;
+  color: var(--price);
+  font: 900 64px/0.95 var(--font-title);
+  white-space: nowrap;
 }
-.poster-price-decimals {
-  font-size: 0.7em;
+.poster-ticket-star .poster-monthly-price {
+  font-size: 86px;
 }
 .poster-price-unit {
-  font-size: 19px;
-  line-height: 1.1;
-  letter-spacing: 0;
+  margin-left: 8px;
+  font-size: 0.62em;
+  line-height: 1.05;
 }
-.poster-price-unit small {
-  display: block;
-  white-space: nowrap;
-  font:
-    400 11px/1.6 "Outfit Variable",
-    Arial,
-    sans-serif;
+.poster-monthly-price small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .poster-annual-price {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 16px;
-  font-size: 12px;
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.35;
 }
 .poster-annual-price strong {
-  font:
-    600 20px "Space Grotesk Variable",
-    sans-serif;
-  letter-spacing: -0.045em;
   white-space: nowrap;
 }
-.poster-known-fees,
-.poster-unknown-fees {
-  color: var(--poster-muted);
-  margin-top: 4px;
-  font-size: 11px;
-  line-height: 1.5;
-}
-.poster-unknown-fees {
-  font-weight: 500;
+:is(.poster-known-fees, .poster-unknown-fees, .poster-link-unavailable) {
+  font-size: 15px;
+  line-height: 1.35;
 }
 .poster-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 22px;
-  min-height: 44px;
-  padding: 11px 17px;
-  border: var(--poster-frame-border);
-  background: var(--poster-yellow);
-  color: #25241f;
-  font-size: 14px;
-  font-weight: 500;
-  transition:
-    background 0.15s,
-    color 0.15s;
-  box-shadow: var(--poster-frame-shadow);
-}
-.poster-button > span {
-  font-size: 20px;
-  line-height: 1;
+  --fill: var(--button);
+  --cut: polygon(
+    0 4px,
+    100% 0,
+    calc(100% - 4px) 100%,
+    3px calc(100% - 3px)
+  );
+  display: inline-block;
+  margin-top: 16px;
+  padding: 14px 18px;
+  color: var(--button-text);
+  font-weight: 700;
+  text-align: center;
 }
 .poster-button:hover {
-  background: var(--poster-ink);
-  color: var(--poster-paper);
-}
-.poster-button-outline {
-  background: transparent;
-  color: var(--poster-ink);
-}
-.poster-offer-link {
-  display: flex;
-  width: 100%;
-  margin-top: 15px;
-  padding: 11px 12px;
-  border: var(--poster-frame-border);
-  background: var(--poster-violet);
-  color: #ffffff;
-  font-size: 13px;
-  box-shadow: 2px 2px 0 var(--shadow-color);
-}
-.poster-offer-link:hover {
-  background: #3d32b3;
-  color: #ffffff;
-}
-.dark .poster-ticket-price {
-  background: #302c46;
-}
-.dark .poster-monthly-price {
-  color: #c3baff;
-}
-.poster-link-unavailable {
-  display: block;
-  margin-top: 15px;
-  font-size: 12px;
-  color: var(--poster-muted);
+  --fill: var(--button-hover);
 }
 .poster-ticket-details {
-  grid-column: 1/-1;
-  border-top: 1px solid var(--poster-soft-line);
+  grid-column: 1 / -1;
+  padding: 0 28px 0 30px;
 }
-.poster-ticket-details summary {
+.poster-ticket-details summary,
+.poster-method-details summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 42px;
-  padding: 11px 20px;
-  list-style: none;
-  font-size: 12px;
-  color: var(--poster-muted);
-}
-.poster-ticket-details summary::-webkit-details-marker {
-  display: none;
-}
-.poster-ticket-details summary:hover {
+  width: fit-content;
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 600;
   text-decoration: underline;
+  text-underline-offset: 4px;
+  list-style: none;
 }
-.poster-ticket-details summary > span {
-  font-size: 18px;
-}
-.poster-ticket-details[open] summary > span {
-  transform: rotate(45deg);
+.poster-site summary::-webkit-details-marker {
+  display: none;
 }
 .poster-ticket-details dl {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  padding: 4px 20px 16px;
-  font-size: 12px;
-}
-.poster-ticket-details dt {
-  color: var(--poster-muted);
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  font-size: 16px;
+  line-height: 1.35;
 }
 .poster-ticket-details dd {
-  margin-top: 3px;
-  font-weight: 500;
+  font-weight: 700;
 }
-.poster-ticket-details > p {
-  padding: 0 20px 18px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--poster-muted);
+.poster-ticket-details p {
+  padding: 16px 0 22px;
+  font-size: 16px;
 }
-.poster-ticket-star {
-  border: var(--poster-frame-border);
-}
-.poster-ticket-star .poster-ticket-main {
-  padding: 22px;
-}
-.poster-ticket-star h3 {
-  font-size: 22px;
-  font-weight: 600;
-}
-.poster-ticket-star .poster-ticket-price {
-  --poster-muted: #5c4c16;
-  --poster-focus: #5146d5;
-  background: var(--poster-yellow);
-  color: #25241f;
-  border-left-color: #9f8c35;
-}
-.poster-ticket-star .poster-monthly-price {
-  font-size: 58px;
-  color: #25241f;
-}
-.poster-ticket-star .poster-annual-price strong {
-  font-size: 22px;
-}
-.poster-alternatives {
-  margin-top: 28px;
-}
-.poster-alternatives-heading {
-  margin-bottom: 14px;
-}
-.poster-alternatives-heading h3 {
-  font-size: 14px;
-  font-weight: 500;
-}
-.poster-alternatives-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-}
-.poster-more-offers {
-  display: flex;
-  justify-content: center;
-  padding-top: 22px;
-}
-.poster-state {
-  min-height: 230px;
-  padding: 28px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-  border: var(--poster-frame-border);
-  background: var(--poster-surface);
+.poster-offers-end {
+  margin-top: 20px;
   text-align: center;
-  box-shadow: var(--poster-frame-shadow);
 }
-.poster-error {
-  margin-top: 32px;
-}
-.poster-state h1,
-.poster-state h3 {
-  font:
-    400 30px/1.2 Georgia,
-    "Times New Roman",
-    serif;
-}
-.poster-state p {
-  color: var(--poster-muted);
-  font-size: 15px;
-}
-.poster-eyebrow {
-  color: var(--poster-muted);
-  font-size: 11px;
-  letter-spacing: 0.05em;
-}
-.poster-loading-mark {
-  font-size: 35px;
-  color: var(--poster-violet);
-  animation: poster-loading 3s linear infinite;
-}
-@keyframes poster-loading {
-  to {
-    transform: rotate(360deg);
-  }
+.poster-offers-end p {
+  margin-top: 16px;
+  color: var(--muted-text);
+  font-size: 16px;
 }
 .poster-service-notice {
-  margin-bottom: 18px;
-  padding: 12px 16px;
-  border-left: 3px solid var(--poster-violet);
-  background: var(--poster-surface);
-  font-size: 13px;
+  margin-bottom: 20px;
+  font-weight: 600;
+}
+.poster-state :is(h2, h3) {
+  font: 400 42px/1.05 var(--font-title);
+}
+.poster-state p {
+  margin-top: 10px;
 }
 
+/* Méthode et Discord */
 .poster-bottom-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 42px;
+  gap: 90px;
+  margin-top: 110px;
+}
+.poster-bottom-grid h2 {
+  font: 400 54px/1 var(--font-title);
+  text-wrap: balance;
 }
 .poster-method {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  border: var(--poster-frame-border);
-  box-shadow: var(--poster-frame-shadow);
-  background: var(--poster-surface);
-  padding: 26px;
-}
-.poster-method h2 {
-  font:
-    400 34px/1.08 Georgia,
-    "Times New Roman",
-    serif;
-  letter-spacing: -0.035em;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 60px;
+  scroll-margin-top: 40px;
 }
 .poster-method-independence {
-  display: inline-block;
   margin-top: 14px;
-  font-size: 14px;
-  text-decoration: underline;
-  text-decoration-color: var(--poster-pink);
-  text-decoration-thickness: 5px;
-  text-underline-offset: 2px;
 }
 .poster-method-content {
-  min-width: 0;
+  display: grid;
+  gap: 16px;
+  max-width: 66ch;
 }
 .poster-method-equation {
-  padding: 16px;
-  border: var(--poster-frame-border);
-  box-shadow: 2px 2px 0 var(--shadow-color);
-  background: var(--poster-yellow);
-  color: #25241f;
-  font:
-    500 25px/1.3 "Space Grotesk Variable",
-    sans-serif;
-  letter-spacing: -0.045em;
+  font: 400 30px/1.15 var(--font-title);
 }
 .poster-method-equation span {
   display: block;
-  margin-top: 4px;
-  font:
-    400 15px/1.6 "Outfit Variable",
-    Arial,
-    sans-serif;
-  letter-spacing: 0;
-}
-.poster-method-content > p:not(.poster-method-equation) {
-  margin-top: 18px;
-  color: var(--poster-muted);
-  font-size: 15px;
-  line-height: 1.7;
-}
-.poster-method-details {
-  margin-top: 22px;
-  border-block: 1px solid var(--poster-soft-line);
-}
-.poster-method-details summary {
-  min-height: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  list-style: none;
-  font-size: 14px;
-}
-.poster-method-details summary::-webkit-details-marker {
-  display: none;
-}
-.poster-method-details summary > span {
-  font-size: 20px;
-}
-.poster-method-details[open] summary > span {
-  transform: rotate(45deg);
+  color: var(--price);
 }
 .poster-method-details p {
-  padding-bottom: 16px;
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--poster-muted);
+  padding-bottom: 14px;
 }
-.poster-method-content > p.poster-method-note {
-  font-size: 12px;
-}
-.poster-discord {
-  --poster-muted: #eeebff;
-  --poster-focus: #ffd000;
-  display: flex;
-  flex-direction: column;
-  padding: 26px;
-  border: var(--poster-frame-border);
-  box-shadow: var(--poster-frame-shadow);
-  background: var(--poster-violet);
-  color: #ffffff;
-}
-.poster-discord-inner {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 22px;
-}
-.poster-discord h2 {
-  font:
-    400 34px/1.08 Georgia,
-    "Times New Roman",
-    serif;
-  letter-spacing: -0.035em;
-}
-.poster-discord h2 > span {
-  color: var(--poster-yellow);
-}
-.poster-discord-copy > p {
-  max-width: 420px;
-  margin-top: 14px;
-  color: var(--poster-muted);
-  font-size: 15px;
-  line-height: 1.65;
-}
-.poster-discord .poster-button {
-  margin-top: 20px;
-  width: 100%;
-  font-weight: 700;
-}
-.poster-discord-image {
-  display: block;
-  min-width: 0;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  margin-top: auto;
-  border: var(--poster-frame-border);
-  box-shadow: 2px 2px 0 var(--shadow-color);
-}
-.poster-discord-copy > p.poster-discord-unavailable {
-  font-size: 13px;
-}
-.poster-footer {
-  margin-block: 30px 28px;
-}
-.poster-footer > .poster-shell {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 24px;
-  padding: 22px;
-  border: var(--poster-frame-border);
-  box-shadow: var(--poster-frame-shadow);
-  background: var(--poster-surface);
-}
-.poster-footer-brand {
-  font:
-    800 24px/1.1 "Outfit Variable",
-    Arial,
-    sans-serif;
-  letter-spacing: -0.05em;
-}
-.poster-footer-brand > span {
-  color: var(--poster-violet);
-}
-.dark .poster-footer-brand > span {
-  color: var(--poster-pink);
-}
-.poster-footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px 24px;
-  font-size: 13px;
-}
-.poster-footer-links a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-}
-.poster-footer-links a:hover {
+.poster-text-link,
+.poster-legal-text a {
+  font-weight: 600;
   text-decoration: underline;
 }
-.poster-footer-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 5px;
-  color: var(--poster-muted);
-  font-size: 11px;
+.poster-discord {
+  --fill: var(--blue);
+  --cut: polygon(0 18px, 46% 0, 100% 14px, 99% 100%, 1% calc(100% - 14px));
+  --button: var(--yellow);
+  --button-hover: #fff;
+  --button-text: var(--ink);
+  padding: 64px 56px 60px;
+  color: #fff;
+  scroll-margin-top: 30px;
+}
+.poster-discord-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+  align-items: center;
+}
+.poster-discord-copy > p {
+  margin-top: 16px;
+}
+.poster-discord-message {
+  --fill: #fff;
+  --cut: polygon(
+    0 7px,
+    100% 0,
+    calc(100% - 6px) 100%,
+    5px calc(100% - 5px)
+  );
+  padding: 26px 28px 28px;
+  color: var(--ink);
+}
+.poster-discord-message figcaption {
+  margin-bottom: 12px;
+  color: #4b5468;
+  font-size: 16px;
+}
+.poster-discord-message p {
+  margin-top: 6px;
 }
 
-/* Page des frais */
+/* Frais, mentions légales, erreur */
+.poster-page-intro {
+  padding-block: 34px 56px;
+}
+.poster-page-intro .poster-headline {
+  max-width: 12em;
+}
+.poster-page-intro p {
+  max-width: 62ch;
+  margin-top: 20px;
+}
+.poster-page-intro .poster-updated-at {
+  margin-top: 8px;
+  font-size: 16px;
+}
 .poster-visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-  white-space: nowrap;
-}
-.poster-text-link {
-  color: var(--poster-ink);
-  font-weight: 600;
-  text-decoration: underline;
-}
-.poster-fees {
-  padding-block: 40px 56px;
-}
-.poster-fees-intro {
-  margin-bottom: 28px;
-}
-.poster-fees-intro h1 {
-  font:
-    700 46px/1.05 Georgia,
-    "Times New Roman",
-    serif;
-  letter-spacing: -0.045em;
-}
-.poster-fees-intro h1 span {
-  font-style: italic;
-  font-weight: 400;
-}
-.poster-fees-intro p:not(.poster-updated-at) {
-  max-width: 640px;
-  margin-top: 16px;
-  font-size: 17px;
-  line-height: 1.6;
 }
 .poster-fees-table {
   width: 100%;
-  border: var(--poster-frame-border);
-  border-collapse: collapse;
-  background: var(--poster-surface);
-  box-shadow: var(--poster-frame-shadow);
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  text-align: left;
   font-variant-numeric: tabular-nums;
 }
-.poster-fees-table :is(th, td) {
-  padding: 12px 16px;
-  text-align: right;
-}
-.poster-fees-table :is(th:first-child) {
-  text-align: left;
-}
 .poster-fees-table thead th {
-  border-bottom: var(--poster-frame-border);
-  font-size: 13px;
-  font-weight: 600;
+  padding: 0 16px 4px;
+  font: 400 22px/1.1 var(--font-title);
 }
-.poster-fees-table tbody tr + tr {
-  border-top: 1px solid var(--poster-soft-line);
+.poster-fees-table tbody :is(th, td) {
+  padding: 12px 16px;
+  background: var(--sheet);
 }
-.poster-fees-table td {
-  font-size: 15px;
+.poster-fees-table tbody th {
+  font-weight: 400;
+  clip-path: polygon(0 4px, 100% 0, 100% 100%, 5px calc(100% - 2px));
+}
+.poster-fees-table tbody td:last-child {
+  clip-path: polygon(0 0, 100% 3px, calc(100% - 5px) 100%, 0 100%);
+}
+.poster-fees-total {
+  font: 400 26px/1.1 var(--font-title);
   white-space: nowrap;
 }
-.poster-fees-table .poster-fees-total {
-  background: #f0edff;
-  color: var(--poster-violet);
-  font:
-    600 19px/1.2 "Space Grotesk Variable",
-    sans-serif;
-}
-.dark .poster-fees-table .poster-fees-total {
-  background: #302c46;
-  color: #c3baff;
-}
 .poster-fees-total small {
-  font-size: 12px;
-  font-weight: 500;
+  font: 400 15px "Atkinson Hyperlegible Next Variable", sans-serif;
 }
 .poster-fees-unknown {
-  color: var(--poster-muted);
-  font: 400 13px "Outfit Variable", Arial, sans-serif;
+  color: var(--muted-text);
+}
+.poster-fees-total .poster-fees-unknown {
+  font: 400 18px "Atkinson Hyperlegible Next Variable", sans-serif;
+}
+.poster-fees-source a {
+  font-weight: 600;
+  text-decoration: underline;
 }
 .poster-fees-warning {
   display: block;
-  max-width: 330px;
+  max-width: 44ch;
   margin-top: 8px;
-  color: var(--poster-muted);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.45;
-}
-.poster-fees-source a {
-  font-size: 13px;
-  text-decoration: underline;
+  color: var(--warning);
+  font-size: 15px;
+  line-height: 1.35;
 }
 .poster-fees-note {
-  max-width: 640px;
-  margin-top: 24px;
-  color: var(--poster-muted);
-  font-size: 14px;
-  line-height: 1.7;
+  max-width: 66ch;
+  margin-top: 28px;
+}
+.poster-legal-text > * {
+  max-width: 70ch;
+}
+.poster-legal-text section + section {
+  margin-top: 44px;
+}
+.poster-legal-text h2 {
+  margin-bottom: 12px;
+  font: 400 32px/1.1 var(--font-title);
+}
+.poster-legal-text :is(p, ul) + :is(p, ul) {
+  margin-top: 12px;
+}
+.poster-legal-text ul {
+  padding-left: 22px;
+  list-style: disc;
+}
+.poster-error {
+  align-self: center;
+  padding-bottom: 60px;
+}
+.poster-error p {
+  margin-top: 20px;
 }
 
-@media (max-width: 1199px) {
-  .poster-comparator-layout {
-    grid-template-columns: 240px minmax(0, 1fr);
-    gap: 24px;
-  }
-  .poster-ticket {
-    grid-template-columns: minmax(0, 1fr) 216px;
-  }
-  .poster-ticket-main,
-  .poster-ticket-price {
-    padding: 17px;
-  }
-  .poster-ticket-star .poster-ticket-main {
-    padding: 19px;
-  }
-  .poster-ticket-star h3 {
-    font-size: 20px;
-  }
-  .poster-operator {
-    column-gap: 7px;
-  }
-  .poster-operator-name {
-    gap: 7px;
-    font-size: 13px;
-  }
-  .poster-operator-network {
-    font-size: 11px;
-  }
-  .operator-chip > span:last-child {
-    font-size: 10px;
-  }
+/* Bas de page */
+.poster-footer {
+  padding: 34px 0 44px;
 }
-@media (max-width: 959px) {
-  .poster-headline {
-    font-size: 49px;
-  }
-  .poster-intro-copy {
-    font-size: 16px;
-  }
+.poster-footer > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 14px 36px;
+  font-size: 16px;
+}
+.poster-footer-brand {
+  font: 400 27px/1 var(--font-title);
+}
+.poster-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-weight: 600;
+}
+.poster-footer-links a {
+  text-decoration: underline;
+}
+.poster-footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-left: auto;
+}
+
+@media (max-width: 1100px) and (min-width: 901px) {
   .poster-comparator-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "filters" "offers" "operators";
     gap: 28px;
   }
-  .poster-controls {
-    display: contents;
-  }
-  .poster-filter {
-    grid-area: filters;
-  }
-  .poster-results {
-    grid-area: offers;
-  }
-  .poster-operator-roster {
-    grid-area: operators;
-  }
-  .poster-network-options {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .poster-operator-roster ul {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .operator-chip > span:last-child {
-    font-size: 11px;
-  }
-  .poster-bottom-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .poster-navigation {
-    gap: 20px;
-  }
-  .poster-discord-image {
-    max-width: 520px;
-  }
-  .poster-discord h2 {
-    font-size: 32px;
-  }
-  .poster-footer > .poster-shell {
-    grid-template-columns: 1fr auto;
-    gap: 20px;
-  }
-  .poster-footer-links {
-    grid-column: 1/-1;
-    grid-row: 2;
-    justify-content: flex-start;
+  .poster-headline {
+    font-size: 62px;
   }
 }
-@media (max-width: 639px) {
+
+@media (max-width: 900px) {
   .poster-shell {
-    width: calc(100% - 36px);
+    padding-inline: 20px;
   }
   .poster-masthead {
-    margin-top: 16px;
-  }
-  .poster-masthead-bar {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    min-height: 0;
-    gap: 0 12px;
-    padding: 12px 12px 0;
-  }
-  .poster-brand-symbol {
-    width: 32px;
-    height: 35px;
-  }
-  .poster-brand-symbol svg {
-    width: 27px;
-    height: 27px;
+    height: 76px;
   }
   .poster-wordmark {
-    gap: 8px;
+    padding: 10px 16px 11px;
+    font-size: 25px;
   }
-  .poster-wordmark > span:last-child {
-    font-size: 17px;
-  }
-  .poster-header-aside {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .poster-theme-switch {
-    width: 35px;
-    height: 35px;
+  .poster-wordmark svg {
+    top: -14px;
+    right: -52px;
+    width: 66px;
   }
   .poster-navigation {
-    grid-column: 1/-1;
-    grid-row: 2;
-    justify-content: space-between;
-    gap: 8px;
-    margin-top: 7px;
-    margin-left: 0;
-  }
-  .poster-navigation a {
-    padding-block: 12px;
-    font-size: 12px;
-  }
-  .poster-home {
-    padding-top: 24px;
-  }
-  .poster-intro {
-    padding: 20px 16px;
-  }
-  .poster-headline {
-    font-size: clamp(36px, 10.8vw, 45px);
-  }
-  .poster-intro-copy {
-    margin-top: 12px;
-    font-size: 14px;
-    line-height: 1.6;
-  }
-  .poster-comparator-layout {
-    gap: 25px;
-  }
-  .poster-filter {
-    padding: 17px;
-  }
-  .poster-data-heading h2 {
+    gap: 14px;
     font-size: 16px;
   }
-  .poster-data-value input {
-    font-size: 32px;
+  .poster-navigation a:nth-child(n + 2) {
+    display: none;
+  }
+  .poster-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .plane {
+    order: -1;
+    width: 76%;
+    max-width: 420px;
+    margin: -14px auto -8px;
+  }
+  .poster-headline {
+    font-size: 43px;
+  }
+  .poster-hero-answer {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 44px;
+  }
+  .poster-hero-answer a {
+    display: block;
+    color: var(--text);
+    font: 600 16px "Atkinson Hyperlegible Next Variable", sans-serif;
+    text-decoration: underline;
   }
   .poster-range {
-    margin-block: 21px 12px;
+    max-width: none;
   }
-  .poster-networks {
-    margin-top: 18px;
+  .poster-paper {
+    padding: 46px 0 76px;
   }
-  .poster-network-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .poster-comparator-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 44px;
   }
-  .poster-network-options button {
-    min-height: 36px;
+  .poster-controls {
+    order: 2;
   }
-  .poster-section-heading {
-    padding-bottom: 13px;
-    margin-bottom: 14px;
-  }
-  .poster-results-heading h2 {
-    font-size: 25px;
+  .poster-operator-filter ul {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   }
   .poster-ticket {
     grid-template-columns: minmax(0, 1fr);
   }
-  .poster-ticket-main,
-  .poster-ticket-star .poster-ticket-main {
-    padding: 18px;
+  .poster-ticket-main {
+    padding: 20px 20px 16px;
   }
-  .poster-ticket h3,
-  .poster-ticket-star h3 {
-    font-size: 19px;
-  }
-  .poster-ticket-topline {
-    margin-bottom: 12px;
-  }
-  .poster-operator-name {
-    font-size: 13px;
-  }
-  .poster-operator-network {
-    font-size: 11px;
+  .poster-ranking {
+    margin-bottom: 8px;
   }
   .poster-operator-name .operator-logo {
-    width: 62px;
-    height: 34px;
+    width: 70px;
+    height: 36px;
   }
-  .poster-plan-features {
-    gap: 25px;
-    margin-top: 15px;
+  .poster-ticket h3 {
+    margin-top: 9px;
+    font-size: 27px;
   }
-  .poster-data-amount {
+  .poster-ticket-star h3 {
     font-size: 32px;
   }
-  .poster-eu-data {
-    font-size: 23px;
-  }
-  .poster-price-warning {
-    margin-top: 12px;
-    font-size: 11px;
+  .poster-plan-features {
+    margin-top: 8px;
+    font-size: 24px;
   }
   .poster-ticket-price {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 5px 14px;
-    padding: 17px 18px 13px;
-    border-left: 0;
-    border-top: 1px solid var(--poster-soft-line);
-  }
-  .poster-ticket-star .poster-ticket-price {
-    border-left: 0;
-    border-top-color: #9f8c35;
+    grid-template-columns: auto 1fr;
+    gap: 0 18px;
+    align-items: center;
+    margin: 0 -5px 0 8px;
+    padding: 16px 18px;
   }
   .poster-monthly-price,
   .poster-ticket-star .poster-monthly-price {
-    grid-column: 1;
-    grid-row: 1/3;
-    font-size: 48px;
+    grid-row: 1 / 3;
+    font-size: 58px;
   }
   .poster-annual-price {
-    grid-column: 2;
-    grid-row: 1;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-    margin-top: 0;
-    font-size: 11px;
-  }
-  .poster-annual-price strong,
-  .poster-ticket-star .poster-annual-price strong {
-    font-size: 21px;
-  }
-  .poster-known-fees,
-  .poster-unknown-fees {
-    grid-column: 2;
-    grid-row: 2;
+    align-self: end;
     margin: 0;
-    font-size: 10px;
   }
-  .poster-offer-link,
-  .poster-link-unavailable {
-    grid-column: 1/-1;
-    grid-row: 3;
-    margin-top: 10px;
+  .poster-annual-price strong {
+    display: block;
   }
-  .poster-ticket-details summary {
-    padding-inline: 18px;
-    font-size: 11px;
+  :is(.poster-known-fees, .poster-unknown-fees) {
+    align-self: start;
+  }
+  .poster-ticket-price .poster-button {
+    grid-column: 1 / -1;
+    margin-top: 12px;
+  }
+  .poster-ticket-details {
+    padding: 0 20px;
   }
   .poster-ticket-details dl {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-inline: 18px;
-  }
-  .poster-ticket-details > p {
-    padding-inline: 18px;
-  }
-  .poster-alternatives {
-    margin-top: 24px;
-  }
-  .poster-operator-roster {
-    padding: 16px 12px 12px;
-  }
-  .poster-operator-roster h2 {
-    font-size: 15px;
-  }
-  .poster-operator-roster ul {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .operator-chip > span:last-child {
-    font-size: 10px;
+    grid-template-columns: 1fr 1fr;
   }
   .poster-bottom-grid {
-    margin-top: 30px;
+    gap: 64px;
+    margin-top: 76px;
   }
-  .poster-method {
-    gap: 20px;
-    padding: 22px;
+  .poster-bottom-grid h2 {
+    font-size: 40px;
   }
-  .poster-method h2 {
-    font-size: 32px;
-  }
-  .poster-method-independence {
-    margin-top: 14px;
-  }
-  .poster-method-equation {
-    font-size: 24px;
-  }
-  .poster-method-equation span {
-    font-size: 15px;
-  }
-  .poster-method-content > p:not(.poster-method-equation) {
-    font-size: 14px;
-  }
-  .poster-method-details summary {
-    font-size: 13px;
+  .poster-method,
+  .poster-discord-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
   }
   .poster-discord {
-    padding: 22px;
+    margin-inline: -8px;
+    padding: 48px 24px 44px;
   }
-  .poster-discord h2 {
-    font-size: 32px;
+  .poster-discord-message {
+    padding: 22px 20px 24px;
   }
-  .poster-discord-copy > p {
-    font-size: 15px;
-  }
-  .poster-footer > .poster-shell {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    padding: 22px;
-  }
-  .poster-footer-brand {
-    font-size: 24px;
-  }
-  .poster-footer-links {
-    gap: 13px;
+  .poster-page-intro {
+    padding-block: 16px 40px;
   }
   .poster-footer-meta {
-    align-items: flex-start;
-    font-size: 10px;
+    margin-left: 0;
   }
-  .poster-state {
-    padding: 24px;
-  }
-  .poster-state h3 {
-    font-size: 27px;
-  }
-  .poster-state p {
-    font-size: 14px;
-  }
-}
-.poster-button:not(.poster-offer-link):active {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 var(--shadow-color);
-}
-@media (prefers-reduced-motion: reduce) {
-  .poster-site *,
-  .poster-site *::before,
-  .poster-site *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
-}
 
-@media (max-width: 767px) {
-  .poster-fees-intro h1 {
-    font-size: 36px;
+  /* Le tableau des frais devient une pile de fiches. */
+  .poster-fees-table thead {
+    display: none;
   }
   .poster-fees-table,
   .poster-fees-table tbody {
-    display: block;
+    display: grid;
+    gap: 14px;
   }
-  .poster-fees-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .poster-fees-table tbody tr {
+  .poster-fees-table tr {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px 8px;
-    padding: 14px;
+    gap: 12px;
+    padding: 18px;
+    background: var(--sheet);
+    clip-path: polygon(
+      0 6px,
+      100% 0,
+      calc(100% - 5px) 100%,
+      4px calc(100% - 4px)
+    );
   }
-  .poster-fees-table tbody :is(th, td) {
+  .poster-fees-table tbody :is(th, td),
+  .poster-fees-table tbody td:last-child {
     padding: 0;
-    text-align: left;
-    white-space: normal;
+    background: none;
+    clip-path: none;
   }
   .poster-fees-table tbody th {
-    grid-area: 1 / 1 / auto / span 2;
-    align-self: center;
-  }
-  .poster-fees-table .poster-fees-total {
-    grid-area: 1 / 3;
-    align-self: center;
-    padding: 6px 8px;
-    text-align: right;
-  }
-  .poster-fees-total small {
-    display: block;
+    grid-column: 1 / -1;
   }
   .poster-fees-table td[data-label]::before {
     content: attr(data-label);
     display: block;
-    color: var(--poster-muted);
-    font-size: 12px;
+    font-size: 15px;
   }
-  .poster-fees-table .poster-fees-source {
-    grid-column: 1 / -1;
+  .poster-fees-table .poster-fees-total {
+    grid-column: 1 / 3;
   }
-  .poster-fees-source:empty {
-    display: none;
+  .poster-fees-table .poster-fees-total::before {
+    content: "Total ";
   }
-  .poster-fees-source a {
-    display: inline-block;
-    padding-block: 6px;
+  .poster-fees-source {
+    align-self: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plane-body,
+  .cargo {
+    transition: none;
   }
 }

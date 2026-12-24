@@ -1,18 +1,23 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import DataSlider from "../components/DataSlider.vue";
+import HeroSection from "../components/HeroSection.vue";
+import NetworkFilter from "../components/NetworkFilter.vue";
 import DealCard from "../components/DealCard.vue";
-import OperatorRoster from "../components/OperatorRoster.vue";
+import OperatorFilter from "../components/OperatorFilter.vue";
 import type { MobilePlan, OperatorSettings, DealStats } from "../types/deals";
 import {
   defaultFilters,
   filterAndSortDeals,
   filtersFromQuery,
   filtersToQuery,
-  getEffectiveFee,
+  formatData,
+  formatMoney,
+  getAnnualCost,
+  getDealFees,
   isFairplayOperator,
+  isOnNetworks,
 } from "../utils/deals";
-import { analyzedOperatorNames } from "../utils/operators";
+import { miniOperatorNames } from "../utils/operators";
 
 const [dealRequest, operatorRequest] = await Promise.all([
   useFetch<MobilePlan[]>("/api/v1/deals", {
@@ -43,23 +48,41 @@ const { data: stats } = useFetch<DealStats>("/api/v1/stats", {
   timeout: 10000,
 });
 const filters = ref(filtersFromQuery(useRoute().query));
+// Un opérateur inconnu dans une adresse partagée ne doit pas vider la page.
+filters.value.operators = filters.value.operators.filter((name) =>
+  miniOperatorNames.includes(name),
+);
+const visibleDeals = 4;
 const showAllDeals = ref(false);
 const filteredDeals = computed(() =>
   filterAndSortDeals(deals.value, operators.value, filters.value),
 );
 const starOffer = computed(() => filteredDeals.value[0]);
-const otherOffers = computed(() =>
+const visibleOffers = computed(() =>
   showAllDeals.value
-    ? filteredDeals.value.slice(1)
-    : filteredDeals.value.slice(1, 4),
+    ? filteredDeals.value
+    : filteredDeals.value.slice(0, visibleDeals),
 );
-// Seulement les opérateurs qui ont des offres à jour ; la liste complète sert
-// d'attente pendant le chargement.
-const analyzedOperators = computed(() => {
-  const names = [...new Set(deals.value.map((deal) => deal.operator))];
-  return (names.length ? names : [...analyzedOperatorNames]).sort((a, b) =>
-    a.localeCompare(b, "fr"),
-  );
+// Seulement les mini-opérateurs qui ont une offre sur les réseaux choisis ; la
+// liste complète sert d'attente pendant le chargement.
+const miniOperators = computed(() => {
+  const names = deals.value.length
+    ? new Set(
+        deals.value
+          .filter((deal) => isOnNetworks(deal, filters.value.networks))
+          .map((deal) => deal.operator),
+      )
+    : new Set(miniOperatorNames);
+  return [...names]
+    .filter((name) => name !== "Free Mobile")
+    .sort((a, b) => a.localeCompare(b, "fr"));
+});
+// Un opérateur qui n'est plus proposé ne doit pas continuer à filtrer en secret.
+watch(miniOperators, (names) => {
+  if (filters.value.operators.some((name) => !names.includes(name)))
+    filters.value.operators = filters.value.operators.filter((name) =>
+      names.includes(name),
+    );
 });
 const isFairplay = (operator: string) =>
   isFairplayOperator(operator, operators.value);
@@ -72,10 +95,12 @@ const updatedAt = computed(() =>
       })
     : null,
 );
-const fee = (
-  deal: MobilePlan,
-  field: "simPrice" | "activationPrice" | "cancellationPrice",
-) => getEffectiveFee(deal, operators.value, field);
+const fees = (deal: MobilePlan) => getDealFees(deal, operators.value);
+const bestCost = computed(() =>
+  starOffer.value
+    ? getAnnualCost(starOffer.value.price, fees(starOffer.value)).total
+    : 0,
+);
 watch(
   filters,
   (value) => {
@@ -105,46 +130,38 @@ const discordInviteUrl = computed(() =>
 </script>
 
 <template>
-  <div class="poster-home">
+  <div>
+    <HeroSection v-model="filters.minimumData" />
+    <div class="poster-paper">
     <section
       id="comparer"
       class="poster-shell poster-comparator-layout"
       aria-label="Comparer les forfaits mobiles"
     >
-      <div class="poster-controls">
-        <DataSlider
-          v-model="filters.minimumData"
+      <div id="filtres" class="poster-controls">
+        <NetworkFilter
           v-model:networks="filters.networks"
           v-model:only5-g="filters.only5G"
           v-model:minimum-eu-data="filters.minimumEuData"
           v-model:hide-likely-increases="filters.hideLikelyIncreases"
         />
-        <OperatorRoster :operators="analyzedOperators" />
+        <OperatorFilter v-model="filters.operators" :operators="miniOperators" />
       </div>
       <section
         class="poster-results"
         aria-labelledby="results-title"
         :aria-busy="isLoading"
       >
-        <div class="poster-section-heading">
-          <div class="poster-results-heading">
-            <h2 id="results-title">Les forfaits mobiles</h2>
-            <p v-if="updatedAt" class="poster-updated-at">
-              Prix relevés le {{ updatedAt }}
-            </p>
-          </div>
-        </div>
+        <h2 id="results-title" class="sr-only">Les forfaits mobiles</h2>
         <div v-if="isLoading" class="poster-state" role="status">
-          <span class="poster-loading-mark" aria-hidden="true">✳</span>
           <h3>On fait les comptes.</h3>
           <p>Les offres arrivent, un instant…</p>
         </div>
         <div v-else-if="dealError" class="poster-state" role="alert">
-          <span class="poster-eyebrow">PETIT CONTRETEMPS</span>
           <h3>Les offres se font attendre.</h3>
           <p>Impossible de récupérer les forfaits. Réessaie dans un instant.</p>
           <button class="poster-button" @click="retryDeals">
-            Réessayer <span aria-hidden="true">↻</span>
+            Réessayer
           </button>
         </div>
         <template v-else>
@@ -153,49 +170,35 @@ const discordInviteUrl = computed(() =>
             proviennent des offres collectées.
           </p>
           <template v-if="starOffer">
-            <DealCard
-              :deal="starOffer"
-              :is-fairplay="isFairplay(starOffer.operator)"
-              is-star-offer
-              :sim-price="fee(starOffer, 'simPrice')"
-              :activation-price="fee(starOffer, 'activationPrice')"
-              :cancellation-price="fee(starOffer, 'cancellationPrice')"
-            />
-            <div v-if="otherOffers.length" class="poster-alternatives">
-              <div class="poster-alternatives-heading">
-                <h3>À comparer aussi</h3>
-              </div>
-              <div id="other-offers" class="poster-alternatives-grid">
+            <ol id="offers" class="poster-offers">
+              <li v-for="(deal, index) in visibleOffers" :key="deal.id">
                 <DealCard
-                  v-for="deal in otherOffers"
-                  :key="deal.id"
                   :deal="deal"
                   :is-fairplay="isFairplay(deal.operator)"
-                  :sim-price="fee(deal, 'simPrice')"
-                  :activation-price="fee(deal, 'activationPrice')"
-                  :cancellation-price="fee(deal, 'cancellationPrice')"
+                  :is-star-offer="index === 0"
+                  :best-cost="bestCost"
+                  v-bind="fees(deal)"
                 />
-              </div>
-              <div v-if="filteredDeals.length > 4" class="poster-more-offers">
-                <button
-                  class="poster-button poster-button-outline"
-                  :aria-expanded="showAllDeals"
-                  aria-controls="other-offers"
-                  @click="showAllDeals = !showAllDeals"
-                >
-                  {{
-                    showAllDeals
-                      ? "Réduire la liste"
-                      : "Voir les autres forfaits"
-                  }}<span aria-hidden="true">{{
-                    showAllDeals ? "↑" : "↓"
-                  }}</span>
-                </button>
-              </div>
+              </li>
+            </ol>
+            <div class="poster-offers-end">
+              <button
+                v-if="filteredDeals.length > visibleDeals"
+                class="poster-button"
+                :aria-expanded="showAllDeals"
+                aria-controls="offers"
+                @click="showAllDeals = !showAllDeals"
+              >
+                {{
+                  showAllDeals
+                    ? "Réduire la liste"
+                    : `Voir les autres forfaits (${filteredDeals.length - visibleDeals})`
+                }}
+              </button>
+              <p v-if="updatedAt">Prix relevés le {{ updatedAt }}</p>
             </div>
           </template>
           <div v-else class="poster-state">
-            <span class="poster-eyebrow">AUCUNE CORRESPONDANCE</span>
             <h3>
               {{
                 deals.length
@@ -215,10 +218,9 @@ const discordInviteUrl = computed(() =>
               class="poster-button"
               @click="resetFilters"
             >
-              Réinitialiser mes critères
-              <span aria-hidden="true">↻</span></button
+              Réinitialiser mes critères</button
             ><button v-else class="poster-button" @click="retryDeals">
-              Actualiser les offres <span aria-hidden="true">↻</span>
+              Actualiser les offres
             </button>
           </div>
         </template>
@@ -232,7 +234,7 @@ const discordInviteUrl = computed(() =>
         aria-labelledby="method-title"
       >
         <div class="poster-method-intro">
-          <h2 id="method-title">Le prix,<br />frais compris.</h2>
+          <h2 id="method-title">Le prix, frais compris</h2>
           <p class="poster-method-independence">Aucun lien affilié.</p>
         </div>
         <div class="poster-method-content">
@@ -255,7 +257,6 @@ const discordInviteUrl = computed(() =>
           <details class="poster-method-details">
             <summary>
               Comment sont classées les offres ?
-              <span aria-hidden="true">+</span>
             </summary>
             <p>
               De la moins chère à la plus chère sur 12 mois. À coût égal, celle
@@ -281,7 +282,7 @@ const discordInviteUrl = computed(() =>
         <div class="poster-discord-inner">
           <div class="poster-discord-copy">
             <h2 id="discord-title">
-              Les alertes,<br /><span>dans ton Discord.</span>
+              Les alertes dans ton Discord
             </h2>
             <p>
               Baisses de prix, nouveaux forfaits : le bot publie les alertes
@@ -293,22 +294,27 @@ const discordInviteUrl = computed(() =>
               target="_blank"
               rel="noopener noreferrer"
               class="poster-button"
-              >Inviter le bot <span aria-hidden="true">↗</span></a
+              >Inviter le bot</a
             >
             <p v-else class="poster-discord-unavailable">
               L'invitation du bot est indisponible.
             </p>
           </div>
-          <img
-            class="poster-discord-image"
-            src="/images/discord.png"
-            width="800"
-            height="450"
-            loading="lazy"
-            alt="Exemple d'alerte du bot Discord Deal Voyager : opérateur, données et prix du forfait"
-          />
+          <!-- Même format que formatChange() dans le bot. -->
+          <figure v-if="starOffer" class="poster-discord-message">
+            <figcaption>Exemple d'alerte</figcaption>
+            <strong>Un forfait a bougé</strong>
+            <p>
+              🆕 <span>{{ starOffer.planName }}</span> chez
+              <b>{{ starOffer.operator }}</b> :
+              <b>{{ formatMoney(starOffer.price) }}/mois</b>,
+              {{ formatData(starOffer.dataGb) }}, {{ starOffer.network }}
+              {{ starOffer.networkGeneration }}
+            </p>
+          </figure>
         </div>
       </section>
+    </div>
     </div>
   </div>
 </template>

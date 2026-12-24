@@ -2,6 +2,14 @@
 
 Toutes les modifications notables de ce projet sont documentées ici.
 
+## [2.7.0] - 2026-12-24
+
+- **Nouveau design** - Papier découpé jaune, bleu et rose, sur toutes les pages, avec un thème sombre « vol de nuit ». L'accueil commence par une question : combien de Go ? Un avion se charge de bagages à mesure que le curseur monte.
+- **Filtres** - Les réseaux affichent leur logo et les mini-opérateurs se cochent, à plusieurs si besoin. Seuls ceux présents sur les réseaux choisis sont proposés. La sélection est gardée dans l'adresse.
+- **Classement** - Une offre moins chère mais signalée « Augmentation probable » explique pourquoi elle n'est pas première.
+- **Mobile** - Le premier prix est visible dès l'arrivée.
+- **Discord** - L'ancienne capture est remplacée par un exemple d'alerte tiré des offres du jour.
+
 ## [2.6.1] - 2026-12-24
 
 - **Les frais** - La page signale que France Téléphone se contredit : 49 € de résiliation dans ses CGV et ses tarifs, aucun dans sa FAQ.

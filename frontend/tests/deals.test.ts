@@ -63,12 +63,13 @@ test("une hausse probable n'est pas en tête s'il existe une alternative", () =>
 test("les filtres 5G et Europe excluent les offres qui ne correspondent pas", () => {
   const deals = [deal("4G", 5, { networkGeneration: "4G" }), deal("UE inconnue", 6, { dataEuGb: null }), deal("OK", 7)];
   assert.deepEqual(names(filterAndSortDeals(deals, [], { ...defaultFilters(), only5G: true, minimumEuData: 20 })), ["OK"]);
+  assert.deepEqual(names(filterAndSortDeals(deals, [], { ...defaultFilters(), operators: ["4G"] })), ["4G"]);
 });
 
 test("les filtres survivent à un aller-retour dans l'adresse", () => {
-  const filters = { minimumData: 100, networks: ["Orange", "Free"], only5G: true, minimumEuData: 20, hideLikelyIncreases: true };
+  const filters = { minimumData: 100, networks: ["Orange", "Free"], operators: ["B&You", "Free Mobile"], only5G: true, minimumEuData: 20, hideLikelyIncreases: true };
   const query = filtersToQuery(filters);
-  assert.equal(query, "go=100&reseaux=orange,free&5g=1&ue=20&sans-hausse=1");
+  assert.equal(query, "go=100&reseaux=orange,free&operateurs=B%26You,Free%20Mobile&5g=1&ue=20&sans-hausse=1");
   assert.deepEqual(filtersFromQuery(Object.fromEntries(new URLSearchParams(query))), filters);
   assert.equal(filtersToQuery(defaultFilters()), "");
   assert.deepEqual(filtersFromQuery({ go: "-5", reseaux: "x", ue: "7", "5g": ["1"] }), defaultFilters());

@@ -8,6 +8,9 @@ export default defineNuxtConfig({
   css: [
     "@fontsource-variable/outfit",
     "@fontsource-variable/space-grotesk",
+    "@fontsource/londrina-solid/latin-400.css",
+    "@fontsource/londrina-solid/latin-900.css",
+    "@fontsource-variable/atkinson-hyperlegible-next/wght.css",
     "~/assets/css/main.css",
   ],
   vite: {
@@ -49,7 +52,7 @@ export default defineNuxtConfig({
           content:
             "Le seul comparateur de forfaits mobiles français qui classe vos offres au centime près, sans partenariat, sans pub, sans bullshit. Juste les vrais prix.",
         },
-        { name: "theme-color", content: "#FFD000" },
+        { name: "theme-color", content: "#ffd60a" },
         { property: "og:type", content: "website" },
         { property: "og:site_name", content: "Deal Voyager" },
         { property: "og:locale", content: "fr_FR" },

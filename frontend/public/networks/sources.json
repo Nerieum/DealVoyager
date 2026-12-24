@@ -1,0 +1,20 @@
+{
+  "retrieved": "2026-12-24",
+  "assets": [
+    {
+      "slug": "orange",
+      "file": "orange.svg",
+      "source": "https://commons.wikimedia.org/wiki/Special:FilePath/Orange_logo.svg"
+    },
+    {
+      "slug": "bouygues",
+      "file": "bouygues.png",
+      "source": "https://www.bouyguestelecom.fr/skin/frontend/bytel/default/medias/images/favicons/apple-touch-icon-180x180.png"
+    },
+    {
+      "slug": "sfr",
+      "file": "sfr.svg",
+      "source": "https://commons.wikimedia.org/wiki/Special:FilePath/SFR-2022-logo.svg"
+    }
+  ]
+}

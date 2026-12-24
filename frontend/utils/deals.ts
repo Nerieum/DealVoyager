@@ -28,6 +28,17 @@ export const ESTIMATED_FEES: Record<FeeField, number> = {
   cancellationPrice: 5,
 };
 
+export type DealFees = Record<FeeField, number | null>;
+
+export const getDealFees = (
+  deal: MobilePlan,
+  operators: OperatorSettings[],
+): DealFees => ({
+  simPrice: getEffectiveFee(deal, operators, "simPrice"),
+  activationPrice: getEffectiveFee(deal, operators, "activationPrice"),
+  cancellationPrice: getEffectiveFee(deal, operators, "cancellationPrice"),
+});
+
 export interface AnnualCost {
   total: number;
   /** Frais inconnus, remplacés par leur estimation. */
@@ -36,7 +47,7 @@ export interface AnnualCost {
 
 export function getAnnualCost(
   monthlyPrice: number,
-  fees: Record<FeeField, number | null>,
+  fees: DealFees,
 ): AnnualCost {
   return {
     total:
@@ -117,17 +128,22 @@ export const isFairplayOperator = (
 export interface DealFilters {
   minimumData: number;
   networks: string[];
+  /** Vide : tous les opérateurs. */
+  operators: string[];
   only5G: boolean;
   minimumEuData: number;
   hideLikelyIncreases: boolean;
 }
 
 export const allNetworks = ["Orange", "Bouygues", "SFR", "Free"];
+/** Au-delà, il ne reste que l'illimité ou presque. */
+export const MAX_DATA_SLIDER = 350;
 export const euDataSteps = [0, 10, 20, 30];
 
 export const defaultFilters = (): DealFilters => ({
   minimumData: 20,
   networks: [...allNetworks],
+  operators: [],
   only5G: false,
   minimumEuData: 0,
   hideLikelyIncreases: false,
@@ -152,6 +168,8 @@ export function filtersFromQuery(query: Record<string, unknown>): DealFilters {
     );
     if (networks.length) filters.networks = networks;
   }
+  if (typeof query.operateurs === "string")
+    filters.operators = query.operateurs.split(",").filter(Boolean);
   filters.only5G = query["5g"] === "1";
   if (euDataSteps.includes(Number(query.ue)))
     filters.minimumEuData = Number(query.ue);
@@ -167,11 +185,20 @@ export function filtersToQuery(filters: DealFilters): string {
     query.push(`go=${filters.minimumData}`);
   if (filters.networks.length && filters.networks.length < allNetworks.length)
     query.push(`reseaux=${filters.networks.join(",").toLowerCase()}`);
+  if (filters.operators.length)
+    query.push(
+      `operateurs=${filters.operators.map(encodeURIComponent).join(",")}`,
+    );
   if (filters.only5G) query.push("5g=1");
   if (filters.minimumEuData) query.push(`ue=${filters.minimumEuData}`);
   if (filters.hideLikelyIncreases) query.push("sans-hausse=1");
   return query.join("&");
 }
+
+export const isOnNetworks = (deal: MobilePlan, networks: string[]) =>
+  networks.some((network) =>
+    deal.network?.toLowerCase().includes(network.toLowerCase()),
+  );
 
 export function filterAndSortDeals(
   deals: MobilePlan[],
@@ -181,19 +208,15 @@ export function filterAndSortDeals(
   const isFairplay = (deal: MobilePlan) =>
     isFairplayOperator(deal.operator, operators);
   const annualCost = (deal: MobilePlan) =>
-    getAnnualCost(deal.price, {
-      simPrice: getEffectiveFee(deal, operators, "simPrice"),
-      activationPrice: getEffectiveFee(deal, operators, "activationPrice"),
-      cancellationPrice: getEffectiveFee(deal, operators, "cancellationPrice"),
-    }).total;
+    getAnnualCost(deal.price, getDealFees(deal, operators)).total;
 
   const ranked = deals
     .filter(
       (deal) =>
         deal.dataGb >= filters.minimumData &&
-        filters.networks.some((network) =>
-          deal.network?.toLowerCase().includes(network.toLowerCase()),
-        ) &&
+        isOnNetworks(deal, filters.networks) &&
+        (!filters.operators.length ||
+          filters.operators.includes(deal.operator)) &&
         (!filters.only5G || deal.networkGeneration === "5G") &&
         (deal.dataEuGb ?? 0) >= filters.minimumEuData &&
         (!filters.hideLikelyIncreases || isFairplay(deal)),

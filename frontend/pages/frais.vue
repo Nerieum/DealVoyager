@@ -86,9 +86,11 @@ async function retry() {
 </script>
 
 <template>
-  <div class="poster-shell poster-fees">
-    <header class="poster-fees-intro">
-      <h1>Les frais, <span>opérateur par opérateur.</span></h1>
+  <div>
+    <header class="poster-shell poster-page-intro">
+      <h1 class="poster-headline">
+        Les frais, opérateur par opérateur
+      </h1>
       <p v-if="lowest && highest">
         Entre la carte SIM, l'activation et la résiliation, la note va de
         {{ lowest }} à {{ highest }}, en plus du forfait.
@@ -97,16 +99,16 @@ async function retry() {
         Dernier relevé le {{ updatedAt }}
       </p>
     </header>
+    <div class="poster-paper"><div class="poster-shell">
 
     <div v-if="isLoading" class="poster-state" role="status">
-      <span class="poster-loading-mark" aria-hidden="true">✳</span>
       <p>Les frais arrivent, un instant…</p>
     </div>
     <div v-else-if="error || !rows.length" class="poster-state" role="alert">
       <h2>Les frais se font attendre.</h2>
       <p>Impossible de les récupérer. Réessaie dans un instant.</p>
       <button class="poster-button" @click="retry">
-        Réessayer <span aria-hidden="true">↻</span>
+        Réessayer
       </button>
     </div>
     <!-- Les rôles explicites gardent le tableau lisible au lecteur d'écran quand
@@ -169,7 +171,7 @@ async function retry() {
               target="_blank"
               rel="noopener noreferrer"
               :aria-label="`Source officielle des frais ${row.operator}`"
-              >Source <span aria-hidden="true">↗</span></a
+              >Source</a
             >
           </td>
         </tr>
@@ -183,5 +185,6 @@ async function retry() {
         >Comparer les forfaits, frais compris</NuxtLink
       >
     </p>
+    </div></div>
   </div>
 </template>
