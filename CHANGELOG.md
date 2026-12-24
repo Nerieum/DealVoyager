@@ -2,6 +2,10 @@
 
 Toutes les modifications notables de ce projet sont documentées ici.
 
+## [2.7.2] - 2026-12-24
+
+- **Discord** - L'accueil montre une vraie capture d'une alerte d'Opaline à la place de l'exemple dessiné. Les alertes du bot prennent le jaune du nouveau design.
+
 ## [2.7.1] - 2026-12-24
 
 - **Icône et image de partage** - L'icône d'onglet reprend l'avion en papier du logo, avec une version pour l'écran d'accueil des iPhone. L'image affichée quand on partage le site suit le nouveau design.

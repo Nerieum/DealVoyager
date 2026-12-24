@@ -10,8 +10,6 @@ import {
   filterAndSortDeals,
   filtersFromQuery,
   filtersToQuery,
-  formatData,
-  formatMoney,
   getAnnualCost,
   getDealFees,
   isFairplayOperator,
@@ -300,17 +298,15 @@ const discordInviteUrl = computed(() =>
               L'invitation du bot est indisponible.
             </p>
           </div>
-          <!-- Même format que formatChange() dans le bot. -->
-          <figure v-if="starOffer" class="poster-discord-message">
-            <figcaption>Exemple d'alerte</figcaption>
-            <strong>Un forfait a bougé</strong>
-            <p>
-              🆕 <span>{{ starOffer.planName }}</span> chez
-              <b>{{ starOffer.operator }}</b> :
-              <b>{{ formatMoney(starOffer.price) }}/mois</b>,
-              {{ formatData(starOffer.dataGb) }}, {{ starOffer.network }}
-              {{ starOffer.networkGeneration }}
-            </p>
+          <figure class="poster-discord-capture">
+            <img
+              src="/images/alerte-discord.png"
+              width="598"
+              height="195"
+              loading="lazy"
+              alt="Message d'Opaline dans Discord : « 3 forfaits ont bougé », avec le nom, l'opérateur, le prix et les Go de chaque forfait."
+            />
+            <figcaption>Exemple d'alerte, prix du 24 décembre 2026</figcaption>
           </figure>
         </div>
       </section>

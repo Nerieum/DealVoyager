@@ -10,7 +10,7 @@ export type DealChange =
   | { type: "UPDATE"; plan: Plan; previous: Plan };
 
 const SITE_URL = "https://deal.doalo.fr";
-const EMBED_COLOR = 0xffd000;
+const EMBED_COLOR = 0xffd60a;
 // Limite de Discord : 4096 caractères par description.
 const MAX_LINES = 15;
 
