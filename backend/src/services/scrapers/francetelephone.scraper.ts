@@ -1,5 +1,5 @@
 import type { ScrapedPlan, ScraperConfig } from './types';
-import { extractFeesFromText, extractVisibleTextFromHtml } from './utils';
+import { extractVisibleTextFromHtml } from './utils';
 
 export const franceTelephoneScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) => {
   try {
@@ -30,7 +30,6 @@ function isPlanName(line: string) {
  */
 export function parseFranceTelephoneText(text: string): ScrapedPlan[] {
   const lines = text.replace(/\u00a0|\u202f/g, ' ').split('\n').map((line) => line.trim()).filter(Boolean);
-  const fees = extractFeesFromText(text);
   const basePlans = new Map<string, { name: string; dataGb: number; price: number }>();
 
   // 1) Cartes empilées : les plus complètes (elles portent les mentions de promotion).
@@ -82,9 +81,6 @@ export function parseFranceTelephoneText(text: string): ScrapedPlan[] {
     network,
     networkGeneration: '5G',
     dataEuGb: plan.dataGb,
-    simPrice: fees.simPrice ?? undefined,
-    activationPrice: fees.activationPrice ?? 0,
-    cancellationPrice: fees.cancellationPrice ?? 0,
   })));
 }
 

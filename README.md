@@ -62,6 +62,7 @@ Le site de Réglo Mobile est protégé contre les robots. S'il refuse la collect
 - Une offre qui n'est plus lue depuis 6 h disparaît du site ; elle est supprimée après 7 jours.
 - Un prix qui varie de plus de 40 % est retenu seulement après 3 collectes identiques.
 - Un frais connu n'est jamais remplacé par « inconnu », et un nouveau frais doit être lu 3 fois de suite.
+- Chaque frais vient d'une source officielle propre à l'opérateur (`backend/src/services/fees.ts`). Une phrase introuvable donne « non communiqué », jamais 0 €.
 - Après 3 échecs d'affilée d'un opérateur, un message part dans le salon `DISCORD_ADMIN_CHANNEL_ID` (facultatif).
 
 `npm run test:scrapers:live`, dans `backend/`, lance une vraie collecte dans la base de `DATABASE_URL` et affiche ce qui a changé.

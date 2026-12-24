@@ -1,6 +1,6 @@
 import type { Page } from 'playwright';
 import type { ScraperConfig, ScrapedPlan } from './types';
-import { extractFeesFromText, extractVisibleTextFromHtml } from './utils';
+import { extractVisibleTextFromHtml } from './utils';
 
 // En-têtes des mentions légales, ex. :
 //   « Série spéciale B&YOU 20Go 5G dont 20Go valables en Europe/DOM à 9,99€/mois »
@@ -44,7 +44,6 @@ export function parseBAndYouText(rawText: string): ScrapedPlan[] {
     headers.forEach((header, position) => {
         const blockEnd = Math.min(headers[position + 1]?.index ?? lines.length, header.index + 12);
         const block = lines.slice(header.index, blockEnd).join('\n');
-        const fees = extractFeesFromText(block);
         const dataEuGb = header.dataEuGb
             ?? (() => {
                 const match = block.match(/dont\s+(\d{1,4})\s*Go\s+utilisables?/i);
@@ -65,9 +64,6 @@ export function parseBAndYouText(rawText: string): ScrapedPlan[] {
             network: 'Bouygues Telecom',
             networkGeneration: header.generation,
             dataEuGb: dataEuGb != null && dataEuGb <= header.dataGb ? dataEuGb : undefined,
-            simPrice: fees.simPrice ?? undefined,
-            activationPrice: fees.activationPrice ?? undefined,
-            cancellationPrice: fees.cancellationPrice ?? undefined,
         });
     });
 
@@ -128,11 +124,7 @@ async function legacyBAndYouScrape(page: Page): Promise<ScrapedPlan[]> {
 
         // ─── Extraction des frais via la fonction centralisée ───
         const pageText = await page.evaluate(() => (document.body.innerText || ''));
-        const fees = extractFeesFromText(pageText);
 
-        console.log(
-            `[B&You] Frais extraits - SIM: ${fees.simPrice}€, activation: ${fees.activationPrice}€, résiliation: ${fees.cancellationPrice}€`,
-        );
 
         // ─── Récupérer les options de forfait disponibles ───
         // B&You utilise des boutons radio pour sélectionner le volume data
@@ -280,9 +272,6 @@ async function legacyBAndYouScrape(page: Page): Promise<ScrapedPlan[]> {
                     network: 'Bouygues Telecom',
                     networkGeneration: gen,
                     dataEuGb: euGb || undefined,
-                    simPrice: fees.simPrice ?? undefined,
-                    activationPrice: fees.activationPrice ?? undefined,
-                    cancellationPrice: fees.cancellationPrice ?? undefined,
                 });
             } catch (err) {
                 console.warn('[B&You] Erreur sur une option:', err);
@@ -334,9 +323,6 @@ async function legacyBAndYouScrape(page: Page): Promise<ScrapedPlan[]> {
                     operator: 'B&You',
                     network: 'Bouygues Telecom',
                     dataEuGb: undefined,
-                    simPrice: fees.simPrice ?? undefined,
-                    activationPrice: fees.activationPrice ?? undefined,
-                    cancellationPrice: fees.cancellationPrice ?? undefined,
                 });
             }
         }

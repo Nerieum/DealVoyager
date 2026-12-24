@@ -1,18 +1,9 @@
 import type { ScrapedPlan, ScraperConfig } from './types';
-import { extractFeesFromText } from './utils';
-
-export function parseLaPosteSimPrice(text: string): number | null {
-  const match = text.match(/carte\s+sim\s+est\s+factur[ée]e\s+(\d{1,2}(?:[,.]\d{1,2})?)\s*€/i);
-  return match ? Number.parseFloat(match[1].replace(',', '.')) : null;
-}
 
 export const laPosteMobileScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) => {
   try {
     await page.waitForTimeout(1200);
     const initialText = (await page.locator('body').innerText()).replace(/\u00a0|\u202f/g, ' ');
-    const fees = extractFeesFromText(initialText);
-    // Le prix de la SIM n'est donné que dans la FAQ, repliée au chargement.
-    fees.simPrice ??= parseLaPosteSimPrice(await page.evaluate(() => document.body.textContent ?? ''));
     const catalogue = initialText.match(/Choisissez un forfait([\s\S]*?)Prix client Box/i)?.[1] ?? '';
     const lines = catalogue.split('\n').map((line) => line.trim()).filter(Boolean);
     const offers: Array<{ dataGb: number; label: string; price: number }> = [];
@@ -58,9 +49,6 @@ export const laPosteMobileScrapeLogic: ScraperConfig['scrapeFunction'] = async (
         network: 'Bouygues Telecom',
         networkGeneration: offer.dataGb >= 100 ? '5G' : '4G',
         dataEuGb: euMatch ? Number.parseInt(euMatch[1], 10) : undefined,
-        simPrice: fees.simPrice ?? undefined,
-        activationPrice: fees.activationPrice ?? undefined,
-        cancellationPrice: fees.cancellationPrice ?? 0,
       });
     }
     return plans;

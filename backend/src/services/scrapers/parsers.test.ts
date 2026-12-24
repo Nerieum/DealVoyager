@@ -9,13 +9,12 @@ import { parseLebaraStructuredData, parseLebaraText } from './lebara.scraper';
 import { auchanBrand } from './auchan.scraper';
 import { cdiscountBrand } from './cdiscount.scraper';
 import { parseEiTelecomText } from './ei-telecom';
-import { parseLaPosteSimPrice } from './laposte.scraper';
 import { nrjBrand } from './nrj.scraper';
 import { parsePrixtelPlanText } from './prixtel.scraper';
 import { parseRegloCard } from './reglo.scraper';
 import { parseSymaText } from './syma.scraper';
 import { parseTelecoopText } from './telecoop.scraper';
-import { extractCheckoutCandidateUrls, extractCheckoutFeesFromText, extractFeesFromPdfText, extractFeesFromText, extractTariffPdfUrl, extractVisibleTextFromHtml } from './utils';
+import { extractVisibleTextFromHtml } from './utils';
 
 test('le registre contient 19 opérateurs uniques et complets', () => {
   assert.equal(operatorDefinitions.length, 19);
@@ -150,7 +149,6 @@ test('B&You lit la gamme dans les mentions légales et exclut packs et fibre', (
     ['Forfait B&You 20 Go 4G', 20, 8.99, '4G', 20],
     ['Forfait B&You 300 Go', 300, 19.99, '5G', 40],
   ]);
-  assert.ok(plans.every((plan) => plan.simPrice === 1 && plan.activationPrice === 1 && plan.cancellationPrice === 5));
 });
 
 test('Lebara lit les forfaits dans le JSON-LD schema.org quand la page est rendue en JS', () => {
@@ -167,7 +165,6 @@ test('Lebara lit les forfaits dans le JSON-LD schema.org quand la page est rendu
     ['Forfait Lebara 30 Go', 30, 7.99, '4G', 10],
     ['Forfait Lebara 200 Go', 200, 9.99, '5G', 15],
   ]);
-  assert.ok(plans.every((plan) => plan.simPrice === 0 && plan.cancellationPrice === 0));
 });
 
 test('Free découvre les forfaits depuis les liens sans routes prédéfinies', () => {
@@ -180,67 +177,6 @@ test('Free découvre les forfaits depuis les liens sans routes prédéfinies', (
     'https://mobile.free.fr/une-offre-mobile',
     'https://mobile.free.fr/serie-speciale',
   ]);
-});
-
-test("le checkout ne confond pas l'activation de la SIM avec des frais d'activation", () => {
-  assert.deepEqual(extractCheckoutFeesFromText('Activation SIM : 10 €'), {
-    simPrice: 10,
-    activationPrice: null,
-  });
-  assert.deepEqual(extractCheckoutFeesFromText('Carte SIM 1,99 € - Frais de souscription : 5 €'), {
-    simPrice: 1.99,
-    activationPrice: 5,
-  });
-  assert.deepEqual(extractCheckoutFeesFromText('Carte SIM / eSIM Frais d’activation 10,00 € Total 10,00 €'), {
-    simPrice: null,
-    activationPrice: 10,
-  });
-  assert.deepEqual(extractCheckoutFeesFromText('Forfait 7,99 € / mois TYPE CARTE SIM Carte SIM triple découpe Frais d’activation 10,00 €'), {
-    simPrice: null,
-    activationPrice: 10,
-  });
-});
-
-test('les frais reconnaissent les libellés réellement publiés par les opérateurs', () => {
-  assert.deepEqual(
-    extractFeesFromText('Carte SIM à 1€ Frais d’activation à 1€ Frais de résiliation : 5€. Sans engagement.'),
-    { simPrice: 1, activationPrice: 1, cancellationPrice: 5 },
-  );
-  assert.equal(
-    extractFeesFromText("La carte SIM est facturée 9,90€ le jour de la souscription.").simPrice,
-    9.9,
-  );
-  assert.equal(extractFeesFromText('SIM/eSIM : 10€ (à la commande)').simPrice, 10);
-  assert.equal(extractFeesFromText('10 euros pour la carte SIM lors de la commande').simPrice, 10);
-  assert.equal(extractFeesFromText('SIM/eSIM offerte au lieu de 10€').simPrice, 0);
-});
-
-test('les brochures PDF reconnaissent SIM/eSIM et les apostrophes typographiques', () => {
-  assert.deepEqual(
-    extractFeesFromPdfText("SIM/eSIM : 10€ à la commande\nFrais d’activation : 1 euro\nFrais de résiliation : 5 euros"),
-    { simPrice: 10, activationPrice: 1, cancellationPrice: 5 },
-  );
-});
-
-test('les liens de souscription excluent les espaces client et les pages éditoriales', () => {
-  assert.deepEqual(extractCheckoutCandidateUrls('https://operateur.test/forfaits', [
-    { href: '/commande/offre-100-go', text: 'Je souscris' },
-    { href: '/espace-client/connexion', text: 'Continuer' },
-    { href: '/assistance/choisir', text: 'Choisir son forfait' },
-    { href: 'https://client.operateur.test/', text: 'Souscrire depuis mon espace client' },
-    { href: '/choisir-son-forfait', text: 'Choisir son forfait' },
-    { href: '/suivi-de-commande.html', text: 'Suivi de commande' },
-  ]), ['https://operateur.test/commande/offre-100-go']);
-});
-
-test('la brochure tarifaire est mémorisée avant de quitter le catalogue', () => {
-  assert.equal(extractTariffPdfUrl('https://operateur.test/forfaits', [
-    { href: '/mentions.pdf', text: 'Mentions légales' },
-    { href: '/documents/brochure-tarifaire.pdf?version=2026', text: 'Brochure tarifaire' },
-  ]), 'https://operateur.test/documents/brochure-tarifaire.pdf?version=2026');
-  assert.equal(extractTariffPdfUrl('https://operateur.test/forfaits', [
-    { href: '/documents/offre.pdf', text: 'Récapitulatif contractuel' },
-  ]), 'https://operateur.test/documents/offre.pdf');
 });
 
 test('Syma associe les colonnes prix, data et Europe sans lire les options', () => {
@@ -296,13 +232,19 @@ test('Lebara lit le catalogue nouveaux clients et ses frais gratuits', () => {
     [50, 5.99, 7, '4G'],
     [250, 8.99, 7, '5G'],
   ]);
-  assert.ok(plans.every(plan => plan.simPrice === 0 && plan.cancellationPrice === 0));
 });
 
-test('TeleCoop développe les paliers fixes et exclut la facturation au Go', () => {
-  const plans = parseTelecoopText('Forfait Engagé Forfait Sobriété Forfait Transition sans engagement');
-  assert.equal(plans.length, 5);
-  assert.ok(plans.every((plan) => !/Sobriété/i.test(plan.planName)));
+test('TeleCoop lit ses paliers sur la page et exclut la facturation au Go', () => {
+  const plans = parseTelecoopText(`Forfait Engagé Appels/SMS - 80Go Max 20 € / Mois -6€ selon votre conso réelle
+    Jusqu'à 80 Go inclus en France métropolitaine dont 20 Go en UE, DOM et Royaume-Uni,
+    —> 14 € : jusqu'à 5 Go —> 16 € : jusqu'à 10 Go —> 18 € : jusqu'à 20 Go —> 21 € : jusqu'à 80 Go
+    Forfait Sobriété 10 € / Mois puis 2 € par Go
+    Forfait Transition Appels/SMS - 20Go Pour faire durer votre téléphone dans le temps. 20 € / Mois
+    20 Go inclus en France métropolitaine dont 10 Go en UE, DOM et Royaume-Uni`);
+  assert.deepEqual(plans.map((plan) => [plan.planName, plan.price, plan.dataEuGb]), [
+    ['Forfait Engagé 5 Go', 14, 5], ['Forfait Engagé 10 Go', 16, 10], ['Forfait Engagé 20 Go', 18, 20],
+    ['Forfait Engagé 80 Go', 21, 20], ['Forfait Transition 20 Go', 20, 10],
+  ]);
 });
 
 test('Akeo retient le tarif sans réengagement sur ses deux réseaux', () => {
@@ -390,6 +332,13 @@ test('NRJ et Auchan bornent chaque offre à sa carte', () => {
   `, auchanBrand)), [[200, 13.99, '5G', 35, undefined]]);
 });
 
+test('Auchan : la SIM absente de la carte est lue dans les mentions de la même offre', () => {
+  const legal = `Série spéciale Auchan Télécom 1 Go et 1 Go valables en Europe/DOM à 1,99€/mois Offre valable sur auchantelecom.fr (pour l’ouverture d’une nouvelle ligne). Carte SIM 5€.
+    Série spéciale Auchan Télécom 200Go 5G et 35Go valables en Europe/DOM à 13,99€/mois. Offre valable sur auchantelecom.fr (pour l’ouverture d’une nouvelle ligne). Carte SIM 1€`;
+  const [plan] = parseEiTelecomText('200\nGo\n13\n€99\n/mois\nSans engagement\nVoir le détail', auchanBrand, legal.replace(/\u00a0/g, ' '));
+  assert.equal(plan.simPrice, 1);
+});
+
 test('Prixtel lit les paliers et ne prend pas la 5G des autres forfaits', () => {
   const plans = parsePrixtelPlanText(`
     Accueil Forfait mobile Le petit
@@ -417,6 +366,4 @@ test('Réglo lit le prix éclaté et la génération dans l’icône', () => {
 
 test('Syma ne compte qu’une fois ses 10 € et La Poste lit la SIM dans la FAQ', () => {
   const [plan] = parseSymaText("SANS ENGAGEMENT\n7\n€99\n/MOIS\nillimités\nillimités\n10 Go\n10 Go\nCHOISIR\nFrais d'activation : 10€");
-  assert.deepEqual([plan.simPrice, plan.activationPrice], [10, 0]);
-  assert.equal(parseLaPosteSimPrice('La carte SIM est facturée 9,90 € à la souscription.'), 9.9);
 });

@@ -1,5 +1,5 @@
 import type { ScrapedPlan, ScraperConfig } from './types';
-import { extractFeesFromText, extractVisibleTextFromHtml } from './utils';
+import { extractVisibleTextFromHtml } from './utils';
 
 const PLAN_NAMES = ['INFINITY', 'ULTRA', 'MAXI', 'MINI'] as const;
 
@@ -15,7 +15,6 @@ export const akeoScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) => 
 
 export function parseAkeoText(text: string): ScrapedPlan[] {
     text = text.split('\n').map((line) => line.trim()).filter(Boolean).join('\n');
-    const fees = extractFeesFromText(text);
     const plans: ScrapedPlan[] = [];
 
     for (let index = 0; index < PLAN_NAMES.length; index += 1) {
@@ -48,9 +47,6 @@ export function parseAkeoText(text: string): ScrapedPlan[] {
           network: variant.network,
           networkGeneration: variant.generation,
           dataEuGb,
-          simPrice: fees.simPrice ?? undefined,
-          activationPrice: fees.activationPrice ?? undefined,
-          cancellationPrice: fees.cancellationPrice ?? undefined,
         });
       }
     }

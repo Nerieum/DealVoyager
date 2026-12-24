@@ -1,5 +1,4 @@
 import type { ScraperConfig, ScrapedPlan } from './types';
-import { extractFeesFromText } from './utils';
 
 export const soshScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) => {
     try {
@@ -30,65 +29,17 @@ export const soshScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) => 
         } catch (e: any) { }
         await new Promise(r => setTimeout(r, 2000));
 
-        const rawPageText = await page.evaluate(() => (document.body.innerText || '').replace(/\u00a0/g, ' ').replace(/\u202f/g, ' ')).catch(() => '');
-        const pageFees = extractFeesFromText(rawPageText);
-        if (pageFees.cancellationPrice == null && /sans\s+engagement/i.test(rawPageText)) {
-            pageFees.cancellationPrice = 0;
-        }
-
         let plans: any = null;
         let retries = 0;
         while (retries < 3) {
             try {
-                plans = await page.evaluate((globalFees) => {
-                    const results: { planName: string; dataGb: number; price: number; calls: string; networkGeneration: string; dataEuGb: number; simPrice: number | null; activationPrice: number | null; cancellationPrice: number | null }[] = [];
+                plans = await page.evaluate(() => {
+                    const results: { planName: string; dataGb: number; price: number; calls: string; networkGeneration: string; dataEuGb: number }[] = [];
                     let bodyText = "";
                     try {
                         bodyText = document.body.innerText || "";
                     } catch (e) { }
                     const lines = bodyText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-
-                    // Détection globale du prix SIM
-                    let simPrice: number | null = globalFees.simPrice;
-                    const lowerBody = bodyText.toLowerCase();
-                    if (simPrice == null && (/sim\s*gratuit/i.test(lowerBody) || /sim\s*offert/i.test(lowerBody))) {
-                        simPrice = 0;
-                    } else if (simPrice == null) {
-                        const simPatterns = [
-                            /carte\s*sim\s*(?:à|a|:)?\s*(\d+(?:[,.]\d{2})?)\s*€/i,
-                            /activation\s*sim\s*(?:à|a|:)?\s*(\d+(?:[,.]\d{2})?)\s*€/i,
-                            /(\d+(?:[,.]\d{2})?)\s*€[^\n]{0,30}(?:carte\s*sim|activation\s*sim)/i,
-                            /frais\s*(?:de\s*)?(?:livraison|envoi)\s*(?::|à)?\s*(\d+(?:[,.]\d{2})?)\s*€/i,
-                        ];
-                        for (const p of simPatterns) {
-                            const m = lowerBody.match(p);
-                            if (m) { simPrice = parseFloat(m[1].replace(',', '.')); break; }
-                        }
-                    }
-
-                    // Détection frais d'activation (distincts du prix SIM)
-                    let activationPrice: number | null = globalFees.activationPrice;
-                    const actPatterns = [
-                        /frais\s*(?:d[''e]\s*)?activation\s*(?::|à)?\s*(\d+(?:[,.]\d{2})?)\s*€/i,
-                        /frais\s*(?:de\s*)?mise\s*en\s*service\s*(?::|à)?\s*(\d+(?:[,.]\d{2})?)\s*€/i,
-                        /frais\s*(?:de\s*)?souscription\s*(?::|à)?\s*(\d+(?:[,.]\d{2})?)\s*€/i,
-                        /(\d+(?:[,.]\d{2})?)\s*€[^\n]{0,30}(?:frais\s*(?:d[''e]\s*)?activation)/i,
-                    ];
-                    if (activationPrice == null) {
-                        for (const p of actPatterns) {
-                            const m = lowerBody.match(p);
-                            if (m) { activationPrice = parseFloat(m[1].replace(',', '.')); break; }
-                        }
-                    }
-
-                    // Détection frais de résiliation
-                    let cancellationPrice: number | null = globalFees.cancellationPrice ?? 0; // 0 par défaut (sans engagement)
-                    if (/frais\s*(?:de\s*)?r[ée]siliation\s*(?::|de)?\s*(\d+(?:[,.]\d{2})?)\s*€/i.test(lowerBody)) {
-                        const m = lowerBody.match(/frais\s*(?:de\s*)?r[ée]siliation\s*(?::|de)?\s*(\d+(?:[,.]\d{2})?)\s*€/i);
-                        if (m) cancellationPrice = parseFloat(m[1].replace(',', '.'));
-                    } else if (/sans\s*engagement/i.test(lowerBody) || /r[ée]siliation\s*gratuit/i.test(lowerBody)) {
-                        cancellationPrice = 0;
-                    }
 
                     const cardNodes = Array.from(document.querySelectorAll('#mobile-offers .col-12.col-md-6.col-lg-4, #mobile-offers .bg-white.content'));
                     for (const card of cardNodes) {
@@ -125,10 +76,7 @@ export const soshScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) => 
                                 price,
                                 calls,
                                 networkGeneration: gen,
-                                dataEuGb,
-                                simPrice,
-                                activationPrice,
-                                cancellationPrice
+                                dataEuGb
                             });
                         }
                     }
@@ -201,16 +149,13 @@ export const soshScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) => 
                                 price,
                                 calls,
                                 networkGeneration: gen,
-                                dataEuGb: euGb,
-                                simPrice,
-                                activationPrice,
-                                cancellationPrice
+                                dataEuGb: euGb
                             });
                         }
                     }
 
                     return { results, debugText: bodyText };
-                }, pageFees);
+                });
                 break; // Le script d'évaluation a réussi
             } catch (err: any) {
                 if (err.message && err.message.includes('Execution context was destroyed')) {
@@ -237,9 +182,6 @@ export const soshScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) => 
                 network: 'Orange',
                 networkGeneration: plan.networkGeneration || '4G',
                 dataEuGb: plan.dataEuGb || undefined,
-                simPrice: plan.simPrice ?? undefined,
-                activationPrice: plan.activationPrice ?? undefined,
-                cancellationPrice: plan.cancellationPrice ?? undefined
             }));
     } catch (error) {
         console.error('Erreur dans la collecte Sosh:', error);

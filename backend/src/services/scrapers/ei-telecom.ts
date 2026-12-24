@@ -32,7 +32,15 @@ function readHeading(lines: string[], index: number): Heading | null {
   return null;
 }
 
-export function parseEiTelecomText(text: string, brand: EiTelecomBrand): ScrapedPlan[] {
+/** Prix de la SIM dans les mentions légales : « … à 13,99€/mois. Offre valable sur … Carte SIM 1€ ». */
+function readLegalSimPrice(legalText: string, dataGb: number, price: number): number | undefined {
+  const monthly = price.toFixed(2).replace('.', ',');
+  const match = legalText.replace(/\s+/g, ' ')
+    .match(new RegExp(`\\b${dataGb} ?Go\\b[^€]{0,200}à ${monthly} ?€ ?/ ?mois\\.? ?Offre valable[^€]{0,120}?Carte SIM (\\d{1,2}(?:,\\d{1,2})?) ?€`, 'i'));
+  return match ? Number.parseFloat(match[1].replace(',', '.')) : undefined;
+}
+
+export function parseEiTelecomText(text: string, brand: EiTelecomBrand, legalText = ''): ScrapedPlan[] {
   const lines = text.replace(/[\u00a0\u202f]/g, ' ').split('\n').map((line) => line.trim()).filter(Boolean);
   const headings = lines.map((_, index) => readHeading(lines, index)).filter((heading) => heading !== null);
   const plans: ScrapedPlan[] = [];
@@ -67,7 +75,7 @@ export function parseEiTelecomText(text: string, brand: EiTelecomBrand): Scraped
       network: 'Bouygues Telecom',
       networkGeneration: /\b5G\b/i.test(cardText) ? '5G' : '4G',
       dataEuGb: euMatch ? Number.parseInt(euMatch[1], 10) : undefined,
-      simPrice: simMatch ? Number.parseFloat(simMatch[1].replace(',', '.')) : undefined,
+      simPrice: simMatch ? Number.parseFloat(simMatch[1].replace(',', '.')) : readLegalSimPrice(legalText, heading.dataGb, price),
     });
   });
 
@@ -80,7 +88,8 @@ export async function scrapeEiTelecom(page: Page, brand: EiTelecomBrand): Promis
     await page.getByText(/voir le détail/i).first().waitFor({ state: 'attached', timeout: 20_000 }).catch(() => undefined);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(2000);
-    return parseEiTelecomText(await page.evaluate(() => document.body.innerText), brand);
+    const [text, legalText] = await page.evaluate(() => [document.body.innerText, document.body.textContent ?? '']);
+    return parseEiTelecomText(text, brand, legalText);
   } catch (error) {
     console.error(`Erreur dans la collecte ${brand.operator}:`, error);
     return [];

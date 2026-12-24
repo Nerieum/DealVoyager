@@ -1,5 +1,4 @@
 import type { ScrapedPlan, ScraperConfig } from './types';
-import { extractFeesFromText } from './utils';
 
 const toPrice = (euros: string, cents: string) => Number.parseFloat(`${euros}.${cents}`);
 
@@ -22,7 +21,6 @@ export function parsePrixtelPlanText(rawText: string, url?: string): ScrapedPlan
   const end = text.search(/voir le forfait en détail/i);
   const summary = end > 0 ? text.slice(0, end).slice(-600) : text;
   const euMatch = summary.match(/(\d{1,3})\s*go\s*depuis\s*l['’]?\s*ue/i);
-  const fees = extractFeesFromText(text);
 
   return [...tiers].map(([dataGb, price]) => ({
     operator: 'Prixtel',
@@ -33,9 +31,6 @@ export function parsePrixtelPlanText(rawText: string, url?: string): ScrapedPlan
     network: 'SFR',
     networkGeneration: /\b5G\b/i.test(summary) ? '5G' : '4G',
     dataEuGb: euMatch ? Number.parseInt(euMatch[1], 10) : undefined,
-    simPrice: fees.simPrice ?? undefined,
-    activationPrice: fees.activationPrice ?? undefined,
-    cancellationPrice: fees.cancellationPrice ?? undefined,
     url,
   }));
 }

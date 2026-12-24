@@ -18,7 +18,7 @@ export interface ScrapedPlan {
   url?: string;
 }
 
-export interface PdfFees {
+export interface OperatorFees {
   simPrice: number | null;
   activationPrice: number | null;
   cancellationPrice: number | null;
@@ -31,9 +31,6 @@ export interface OperatorDefinition {
   networks: readonly MobileNetwork[];
   minOffers: number;
   legacyNames?: readonly string[];
-  pdfUrl?: string;
-  feeSourceUrl?: string;
-  findPdfUrl?: (page: Page) => Promise<string | null>;
   htmlScrapeFunction?: (html: string, url: string) => ScrapedPlan[] | Promise<ScrapedPlan[]>;
   scrapeFunction: (page: Page) => Promise<ScrapedPlan[]>;
 }

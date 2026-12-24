@@ -1,14 +1,5 @@
 import { load } from 'cheerio';
 import type { ScrapedPlan, ScraperConfig } from './types';
-import { extractFeesFromText } from './utils';
-
-function extractLebaraFees(text: string) {
-  const fees = extractFeesFromText(text);
-  if (fees.simPrice == null && /(?:carte\s*sim|eSIM)[^.;]{0,60}(?:gratuite?|offerte?|à\s*0\s*€)|sim\s+pour\s+0\s*€/i.test(text)) fees.simPrice = 0;
-  if (fees.activationPrice == null && /(?:aucuns?|sans)\s+frais\s+(?:d['’]?activation|de\s+livraison)/i.test(text)) fees.activationPrice = 0;
-  if (fees.cancellationPrice == null && /(?:sans\s+engagement|sans\s+frais\s+de\s+r[ée]siliation)/i.test(text)) fees.cancellationPrice = 0;
-  return fees;
-}
 
 /**
  * Le catalogue Lebara est rendu côté client (React) : le HTML servi ne contient
@@ -47,7 +38,6 @@ export function parseLebaraStructuredData(html: string): ScrapedPlan[] {
     const rawData = Number.parseInt(dataMatch[1], 10);
     const dataGb = dataMatch[2].toLowerCase() === 'mo' ? rawData / 1000 : rawData;
     const euMatch = description.match(/dont\s+(\d{1,3})\s*Go\s+(?:en\s+)?(?:itin[ée]rance|roaming|depuis\s+l['’]?UE|en\s+Europe)/i);
-    const fees = extractLebaraFees(description);
     if (plans.some(plan => plan.dataGb === dataGb && plan.price === price)) continue;
 
     plans.push({
@@ -59,9 +49,6 @@ export function parseLebaraStructuredData(html: string): ScrapedPlan[] {
       network: 'SFR',
       networkGeneration: /\b5G\b/i.test(`${name} ${description}`) ? '5G' : '4G',
       dataEuGb: euMatch ? Number.parseInt(euMatch[1], 10) : undefined,
-      simPrice: fees.simPrice ?? undefined,
-      activationPrice: fees.activationPrice ?? undefined,
-      cancellationPrice: fees.cancellationPrice ?? undefined,
     });
   }
   return plans;
@@ -70,7 +57,6 @@ export function parseLebaraStructuredData(html: string): ScrapedPlan[] {
 export function parseLebaraText(rawText: string): ScrapedPlan[] {
   const text = rawText.replace(/[\u00a0\u202f]/g, ' ');
   const lines = text.split('\n').map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  const fees = extractLebaraFees(text);
 
   const plans: ScrapedPlan[] = [];
   for (let index = 0; index < lines.length; index += 1) {
@@ -112,9 +98,6 @@ export function parseLebaraText(rawText: string): ScrapedPlan[] {
         network: 'SFR',
         networkGeneration,
         dataEuGb,
-        simPrice: fees.simPrice ?? undefined,
-        activationPrice: fees.activationPrice ?? undefined,
-        cancellationPrice: fees.cancellationPrice ?? undefined,
       });
     }
   }

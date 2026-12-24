@@ -1,5 +1,5 @@
 import type { ScrapedPlan, ScraperConfig } from './types';
-import { extractFeesFromText, extractVisibleTextFromHtml } from './utils';
+import { extractVisibleTextFromHtml } from './utils';
 
 export const telecoopScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) => {
   try {
@@ -11,42 +11,27 @@ export const telecoopScrapeLogic: ScraperConfig['scrapeFunction'] = async (page)
   }
 };
 
-export function parseTelecoopText(text: string): ScrapedPlan[] {
-    if (!/Forfait Engag[ée]/i.test(text) || !/Forfait Transition/i.test(text)) return [];
-    const fees = extractFeesFromText(text);
-    const tiers = [
-      { dataGb: 5, price: 14 },
-      { dataGb: 10, price: 16 },
-      { dataGb: 20, price: 18 },
-      { dataGb: 80, price: 20 },
-    ];
-    const plans: ScrapedPlan[] = tiers.map(({ dataGb, price }) => ({
-      operator: 'TeleCoop',
-      planName: `Forfait Engagé ${dataGb} Go`,
-      dataGb,
-      price,
-      calls: 'Illimités',
-      network: 'Orange',
-      networkGeneration: '4G',
-      dataEuGb: Math.min(dataGb, 20),
-      simPrice: fees.simPrice ?? undefined,
-      activationPrice: fees.activationPrice ?? undefined,
-      cancellationPrice: fees.cancellationPrice ?? 0,
-    }));
-    plans.push({
-      operator: 'TeleCoop',
-      planName: 'Forfait Transition 20 Go',
-      dataGb: 20,
-      price: 20,
-      calls: 'Illimités',
-      network: 'Orange',
-      networkGeneration: '4G',
-      dataEuGb: 10,
-      simPrice: fees.simPrice ?? undefined,
-      activationPrice: fees.activationPrice ?? undefined,
-      cancellationPrice: fees.cancellationPrice ?? 0,
-    });
-    return plans;
+/** Le forfait Engagé est dégressif : chaque palier « 14 € : jusqu'à 5 Go » devient une offre. */
+export function parseTelecoopText(rawText: string): ScrapedPlan[] {
+  const text = rawText.replace(/\s+/g, ' ');
+  const plan = (name: string, dataGb: number, price: number, dataEuGb: number): ScrapedPlan => ({
+    operator: 'TeleCoop',
+    planName: `Forfait ${name} ${dataGb} Go`,
+    dataGb,
+    price,
+    calls: 'Illimités',
+    network: 'Orange',
+    networkGeneration: '4G',
+    dataEuGb: Math.min(dataGb, dataEuGb),
+  });
+
+  const engaged = text.match(/Forfait Engagé .{0,250}?dont (\d{1,3}) ?Go en UE/i);
+  const plans = [...text.matchAll(/(\d{1,2}(?:,\d{2})?) ?€ ?: jusqu['’]à (\d{1,3}) ?Go/gi)].map((tier) =>
+    plan('Engagé', Number(tier[2]), Number(tier[1].replace(',', '.')), engaged ? Number(engaged[1]) : 0));
+
+  const transition = text.match(/Forfait Transition .{0,30}?(\d{1,3}) ?Go .{0,80}?(\d{1,2}(?:,\d{2})?) ?€ ?\/ ?Mois.{0,160}?dont (\d{1,3}) ?Go en UE/i);
+  if (transition) plans.push(plan('Transition', Number(transition[1]), Number(transition[2].replace(',', '.')), Number(transition[3])));
+  return plans;
 }
 
 export const telecoopHtmlScrapeLogic = (html: string) =>

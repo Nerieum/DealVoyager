@@ -28,9 +28,9 @@ import { telecoopHtmlScrapeLogic, telecoopScrapeLogic } from './scrapers/telecoo
 import { akeoHtmlScrapeLogic, akeoScrapeLogic } from './scrapers/akeo.scraper';
 import { nordnetScrapeLogic } from './scrapers/nordnet.scraper';
 import { franceTelephoneHtmlScrapeLogic, franceTelephoneScrapeLogic } from './scrapers/francetelephone.scraper';
-import { detectFeesFromCheckout, extractCheckoutCandidateUrls, extractTariffPdfUrl, fetchFeesFromPdf, fetchFeesFromWebPage } from './scrapers/utils';
 import { regloMobileScrapeLogic } from './scrapers/reglo.scraper';
 import { broadcastChanges, sendAdminAlert, type DealChange } from './discord.service';
+import { feeReaders, readOperatorFees, type FeeContext } from './fees';
 import { DELETE_AFTER_MS, FailureTracker, readPending, stabilizePlan } from './quality';
 
 const DEFAULT_CONCURRENCY = 3;
@@ -67,8 +67,6 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
     mode: 'http',
     networks: ['Bouygues Telecom'],
     minOffers: 4,
-    pdfUrl: 'https://www.bouyguestelecom.fr/static/cms/tarifs/Guide_Des_Tarifs.pdf',
-    findPdfUrl: findTariffPdf,
     htmlScrapeFunction: bAndYouHtmlScrapeLogic,
     scrapeFunction: bAndYouScrapeLogic,
   },
@@ -78,7 +76,6 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
     mode: 'browser',
     networks: ['Free'],
     minOffers: 3,
-    pdfUrl: 'https://mobile.free.fr/docs/bt/tarifs.pdf',
     scrapeFunction: freeMobileScrapeLogic,
   },
   {
@@ -103,7 +100,6 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
     mode: 'browser',
     networks: ['Bouygues Telecom'],
     minOffers: 2,
-    pdfUrl: 'https://medias.lapostemobile.fr/portail_mobile/pdf/portail_web/LPM-Recapitulatif-contractuel-SIM.pdf',
     scrapeFunction: laPosteMobileScrapeLogic,
   },
   {
@@ -112,7 +108,6 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
     mode: 'http',
     networks: ['Bouygues Telecom'],
     minOffers: 4,
-    pdfUrl: 'https://www.nrjmobile.fr/pdf/nrj-mobile-cgs.pdf',
     scrapeFunction: nrjMobileScrapeLogic,
   },
   {
@@ -121,7 +116,6 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
     mode: 'http',
     networks: ['Bouygues Telecom'],
     minOffers: 3,
-    pdfUrl: 'https://www.auchantelecom.fr/pdf/auchan-telecom-cgs.pdf',
     scrapeFunction: auchanTelecomScrapeLogic,
   },
   {
@@ -130,7 +124,6 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
     mode: 'http',
     networks: ['Bouygues Telecom'],
     minOffers: 4,
-    pdfUrl: 'https://cdiscountmobile.cdiscount.com/pdf/cdiscount-mobile-cgs.pdf',
     scrapeFunction: cdiscountMobileScrapeLogic,
   },
   {
@@ -139,7 +132,6 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
     mode: 'http',
     networks: ['SFR'],
     minOffers: 3,
-    pdfUrl: 'https://api.symamobile.com/fr_FR/docs/legal/dl/brochure-tarifaire-forfaits-sans-engagement-symamobile.pdf',
     htmlScrapeFunction: symaMobileHtmlScrapeLogic,
     scrapeFunction: symaMobileScrapeLogic,
   },
@@ -167,7 +159,6 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
     mode: 'browser',
     networks: ['SFR'],
     minOffers: 3,
-    findPdfUrl: findPrixtelPdf,
     scrapeFunction: prixtelScrapeLogic,
   },
   {
@@ -202,7 +193,6 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
     mode: 'browser',
     networks: ['Orange'],
     minOffers: 5,
-    feeSourceUrl: 'https://www.nordnet.com/tarifs',
     scrapeFunction: nordnetScrapeLogic,
   },
   {
@@ -286,14 +276,13 @@ async function runScrape(): Promise<ScrapeRunSummary> {
     attempts: number,
     actualMode: 'http' | 'browser',
     operatorStartedAt: number,
-    checkoutCandidateUrls: readonly string[] = [],
-    discoveredPdfUrl: string | null = null,
+    source: Pick<FeeContext, 'html' | 'url'>,
   ) => {
     const plans = validateAndNormalizePlans(definition, rawPlans);
     if (plans.length < definition.minOffers) {
       throw new Error(`Résultat incomplet : ${plans.length}/${definition.minOffers} offre(s) minimum`);
     }
-    const persistence = await enrichAndPersistPlans(definition, page, plans, changes, checkoutCandidateUrls, discoveredPdfUrl);
+    const persistence = await enrichAndPersistPlans(definition, plans, changes, { ...source, page });
     const status = persistence.saveErrors > 0 ? 'partial' : 'success';
     const outcome: ScrapeOutcome = {
       operator: definition.name,
@@ -347,6 +336,7 @@ async function runScrape(): Promise<ScrapeRunSummary> {
             request.retryCount + 1,
             'http',
             Number(request.userData.startedAt || Date.now()),
+            { html, url: request.loadedUrl ?? request.url },
           );
         } catch (error) {
           // Un parseur HTTP vide ne produira pas davantage d'offres en relisant
@@ -431,13 +421,8 @@ async function runScrape(): Promise<ScrapeRunSummary> {
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)).catch(() => undefined);
       await page.waitForTimeout(1200);
 
-      const checkoutLinks = await page.evaluate(() => Array.from(document.querySelectorAll('a[href]')).map((link) => ({
-        href: link.getAttribute('href') || '',
-        text: link.textContent || '',
-      })));
-      const checkoutCandidateUrls = extractCheckoutCandidateUrls(page.url(), checkoutLinks);
-      const discoveredPdfUrl = await definition.findPdfUrl?.(page).catch(() => null)
-        ?? extractTariffPdfUrl(page.url(), checkoutLinks);
+      // Lu avant le parseur, qui peut quitter la page des offres.
+      const source = { html: await page.content(), url: page.url() };
       const rawPlans = await definition.scrapeFunction(page);
       await completeOperator(
         definition,
@@ -446,8 +431,7 @@ async function runScrape(): Promise<ScrapeRunSummary> {
         request.retryCount + 1,
         'browser',
         operatorStartedAt,
-        checkoutCandidateUrls,
-        discoveredPdfUrl,
+        source,
       );
     },
     failedRequestHandler: async ({ request }, error) => {
@@ -594,41 +578,27 @@ export function validateAndNormalizePlans(
 
 async function enrichAndPersistPlans(
   definition: OperatorDefinition,
-  page: Page | undefined,
   plans: ScrapedPlan[],
   changes: DealChange[],
-  checkoutCandidateUrls: readonly string[] = [],
-  discoveredPdfUrl: string | null = null,
+  feeSource: Omit<FeeContext, 'read'>,
 ): Promise<{ saveErrors: number; purgeSkipped: boolean; warnings: string[] }> {
   const operatorNames = [definition.name, ...(definition.legacyNames ?? [])];
   const previousPlans = await prisma.mobilePlan.findMany({
     where: { operator: { in: operatorNames } },
   });
-  const needsSimPrice = plans.some((plan) => plan.simPrice == null);
-  const needsActivation = plans.some((plan) => plan.activationPrice == null);
-  const needsCancellation = plans.some((plan) => plan.cancellationPrice == null);
-  let checkoutFees = { simPrice: null as number | null, activationPrice: null as number | null };
-
-  if (page && (needsSimPrice || needsActivation)) {
-    checkoutFees = await detectFeesFromCheckout(page, definition.name, checkoutCandidateUrls);
-  }
-
-  let pdfFees = null;
-  let webFees = null;
-  if (needsCancellation || (needsSimPrice && checkoutFees.simPrice == null) || (needsActivation && checkoutFees.activationPrice == null)) {
-    const pdfUrl = definition.pdfUrl ?? discoveredPdfUrl ?? null;
-    if (pdfUrl) pdfFees = await fetchFeesFromPdf(pdfUrl, definition.name);
-    if (definition.feeSourceUrl) webFees = await fetchFeesFromWebPage(definition.feeSourceUrl, definition.name);
-  }
-
+  const fees = await readOperatorFees(definition.name, feeSource);
   for (const plan of plans) {
-    plan.simPrice ??= checkoutFees.simPrice ?? pdfFees?.simPrice ?? webFees?.simPrice ?? undefined;
-    plan.activationPrice ??= checkoutFees.activationPrice ?? pdfFees?.activationPrice ?? webFees?.activationPrice ?? undefined;
-    plan.cancellationPrice ??= pdfFees?.cancellationPrice ?? webFees?.cancellationPrice ?? undefined;
+    // Une SIM lue sur l'offre elle-même (1 € ou 5 € selon le forfait) reste prioritaire.
+    plan.simPrice ??= fees.simPrice ?? undefined;
+    plan.activationPrice ??= fees.activationPrice ?? undefined;
+    plan.cancellationPrice ??= fees.cancellationPrice ?? undefined;
   }
 
   let saveErrors = 0;
   const warnings: string[] = [];
+  if (feeReaders[definition.name] && Object.values(fees).every((fee) => fee == null)) {
+    warnings.push('source officielle des frais illisible, derniers frais connus conservés');
+  }
   for (const plan of plans) {
     try {
       warnings.push(...await persistPlan(definition, plan, changes));
@@ -766,20 +736,4 @@ function readPositiveInteger(value: string | undefined, fallback: number) {
 function readNonNegativeInteger(value: string | undefined, fallback: number) {
   const parsed = Number.parseInt(value ?? '', 10);
   return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
-}
-
-async function findTariffPdf(page: Page) {
-  return page.evaluate(() => {
-    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href]'));
-    const link = links.find((anchor) => /\.pdf$/i.test(anchor.href) && /(guide|tarif|prix|brochure|cgs)/i.test(`${anchor.textContent} ${anchor.href}`));
-    return link?.href ?? null;
-  }).catch(() => null);
-}
-
-async function findPrixtelPdf(page: Page) {
-  return page.evaluate(() => {
-    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href]'));
-    const link = links.find((anchor) => /\.pdf$/i.test(anchor.href) && /(prixtel_.*_gt_|guide tarifaire|fiche standardis)/i.test(`${anchor.textContent} ${anchor.href}`));
-    return link?.href ?? null;
-  }).catch(() => null);
 }

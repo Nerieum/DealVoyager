@@ -1,12 +1,10 @@
 import type { ScrapedPlan, ScraperConfig } from './types';
-import { extractFeesFromText } from './utils';
 
 const NORDNET_DATA = [1, 30, 70, 100, 150] as const;
 
 export const nordnetScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) => {
   try {
     const initialText = (await page.locator('body').innerText()).replace(/\u00a0|\u202f/g, ' ');
-    const fees = extractFeesFromText(initialText);
     const plans: ScrapedPlan[] = [];
 
     for (const dataGb of NORDNET_DATA) {
@@ -26,9 +24,6 @@ export const nordnetScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) 
         network: 'Orange',
         networkGeneration: dataGb >= 100 ? '5G' : '4G',
         dataEuGb: dataGb,
-        simPrice: fees.simPrice ?? undefined,
-        activationPrice: fees.activationPrice ?? undefined,
-        cancellationPrice: fees.cancellationPrice ?? 0,
       });
     }
     return plans;

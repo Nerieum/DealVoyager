@@ -1,5 +1,4 @@
 import type { ScraperConfig, ScrapedPlan } from './types';
-import { extractFeesFromText } from './utils';
 
 export const lycamobileScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) => {
     try {
@@ -26,20 +25,6 @@ export const lycamobileScrapeLogic: ScraperConfig['scrapeFunction'] = async (pag
         const scrapeCurrentPage = async (): Promise<ScrapedPlan[]> => {
             await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
             await new Promise(r => setTimeout(r, 2000));
-
-            const rawPageText = await page.evaluate(() => (document.body.innerText || '').replace(/\u00a0/g, ' ').replace(/\u202f/g, ' '));
-            const fees = extractFeesFromText(rawPageText);
-            const lower = rawPageText.toLowerCase();
-
-            if (fees.simPrice == null && /(?:sim|esim)\s*(?:offert|gratuite?)/i.test(lower)) {
-                fees.simPrice = 0;
-            }
-            if (fees.activationPrice == null && /sans\s*engagement[^\n]{0,80}frais\s*de\s*mise\s*en\s*service/i.test(lower)) {
-                fees.activationPrice = 0;
-            }
-            if (fees.cancellationPrice == null && /sans\s*engagement/i.test(lower)) {
-                fees.cancellationPrice = 0;
-            }
 
             const extracted = await page.evaluate(() => {
                 const results: {
@@ -196,9 +181,6 @@ export const lycamobileScrapeLogic: ScraperConfig['scrapeFunction'] = async (pag
                 network: 'Bouygues Telecom',
                 networkGeneration: plan.networkGeneration || '4G',
                 dataEuGb: plan.dataEuGb || undefined,
-                simPrice: fees.simPrice ?? undefined,
-                activationPrice: fees.activationPrice ?? undefined,
-                cancellationPrice: fees.cancellationPrice ?? undefined,
             }));
         };
 

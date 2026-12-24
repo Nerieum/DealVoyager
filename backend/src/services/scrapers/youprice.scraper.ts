@@ -1,5 +1,4 @@
 import type { ScrapedPlan, ScraperConfig } from './types';
-import { extractFeesFromText } from './utils';
 
 const NETWORK_HEADING = /^R[ÉE]SEAU\s+(ORANGE|SFR|BOUYGUES(?:\s+T[ÉE]L[ÉE]COM)?)$/i;
 
@@ -8,7 +7,6 @@ export const youPriceScrapeLogic: ScraperConfig['scrapeFunction'] = async (page)
     await page.waitForTimeout(1500);
     const text = (await page.locator('body').innerText()).replace(/\u00a0|\u202f/g, ' ');
     const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
-    const fees = extractFeesFromText(text);
     const plans: ScrapedPlan[] = [];
     let network: 'Orange' | 'SFR' | 'Bouygues Telecom' | null = null;
 
@@ -44,9 +42,6 @@ export const youPriceScrapeLogic: ScraperConfig['scrapeFunction'] = async (page)
         network,
         networkGeneration: generation,
         dataEuGb: euMatch ? Number.parseInt(euMatch[1], 10) : undefined,
-        simPrice: fees.simPrice ?? undefined,
-        activationPrice: fees.activationPrice ?? undefined,
-        cancellationPrice: fees.cancellationPrice ?? 0,
       });
     }
 

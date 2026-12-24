@@ -1,5 +1,5 @@
 import type { ScrapedPlan, ScraperConfig } from './types';
-import { extractFeesFromText, extractVisibleTextFromHtml } from './utils';
+import { extractVisibleTextFromHtml } from './utils';
 
 export const symaMobileScrapeLogic: ScraperConfig['scrapeFunction'] = async (page) => {
   try {
@@ -13,7 +13,6 @@ export const symaMobileScrapeLogic: ScraperConfig['scrapeFunction'] = async (pag
 
 export function parseSymaText(text: string): ScrapedPlan[] {
   const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
-  const fees = extractFeesFromText(text);
   const prices: number[] = [];
   const plans: ScrapedPlan[] = [];
 
@@ -42,11 +41,6 @@ export function parseSymaText(text: string): ScrapedPlan[] {
       network: 'SFR',
       networkGeneration: '5G',
       dataEuGb: euMatch ? Number.parseInt(euMatch[1], 10) : undefined,
-      // Les 10 € affichés comme « frais d'activation » sont le prix de la SIM
-      // (seul frais de la brochure tarifaire) : on ne les compte qu'une fois.
-      simPrice: fees.simPrice ?? fees.activationPrice ?? undefined,
-      activationPrice: 0,
-      cancellationPrice: fees.cancellationPrice ?? 0,
     });
     planIndex += 1;
   }

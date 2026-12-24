@@ -1,5 +1,4 @@
 import type { ScraperConfig } from "./types";
-import { extractFeesFromText } from './utils';
 
 export const coriolisScrapeLogic: ScraperConfig["scrapeFunction"] = async (
   page,
@@ -22,8 +21,6 @@ export const coriolisScrapeLogic: ScraperConfig["scrapeFunction"] = async (
 
     // ─── Extraction frais via helper centralisé ───
     const pageText = await page.evaluate(() => (document.body.innerText || ''));
-    const fees = extractFeesFromText(pageText);
-    console.log(`[Coriolis] Frais extraits - SIM: ${fees.simPrice}€, activation: ${fees.activationPrice}€, résiliation: ${fees.cancellationPrice}€`);
 
     const plans = await page.evaluate(() => {
       const results: {
@@ -285,9 +282,6 @@ export const coriolisScrapeLogic: ScraperConfig["scrapeFunction"] = async (
         network: "SFR",
         networkGeneration: plan.networkGeneration,
         dataEuGb: plan.dataEuGb || undefined,
-        simPrice: fees.simPrice ?? undefined,
-        activationPrice: fees.activationPrice ?? undefined,
-        cancellationPrice: fees.cancellationPrice ?? undefined,
       }));
   } catch (error) {
     console.error("Erreur dans la collecte Coriolis:", error);

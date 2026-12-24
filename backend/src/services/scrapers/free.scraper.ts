@@ -1,5 +1,4 @@
 import type { ScraperConfig, ScrapedPlan } from './types';
-import { extractFeesFromText } from './utils';
 
 export function discoverFreePlanUrls(
     pageUrl: string,
@@ -42,7 +41,6 @@ export const freeMobileScrapeLogic: ScraperConfig['scrapeFunction'] = async (pag
 
         // ─── Frais généraux utilisés uniquement en repli ───
         const pageText = await page.evaluate(() => (document.body.innerText || ''));
-        const fallbackFees = extractFeesFromText(pageText);
 
         const plans: ScrapedPlan[] = [];
 
@@ -73,7 +71,6 @@ export const freeMobileScrapeLogic: ScraperConfig['scrapeFunction'] = async (pag
                 // Les promotions SIM Free peuvent dépendre du forfait. La fiche
                 // détaillée est donc prioritaire sur les mentions de l'accueil.
                 const planText = await page.evaluate(() => document.body.innerText || '');
-                const planFees = extractFeesFromText(planText);
 
                 // ─── Extraire le forfait depuis cette page dédiée ───
                 var planData = await page.evaluate(function() {
@@ -199,9 +196,6 @@ export const freeMobileScrapeLogic: ScraperConfig['scrapeFunction'] = async (pag
                         network: 'Free Mobile',
                         networkGeneration: planData.networkGeneration || '4G',
                         dataEuGb: planData.dataEuGb || undefined,
-                        simPrice: planFees.simPrice ?? fallbackFees.simPrice ?? undefined,
-                        activationPrice: planFees.activationPrice ?? fallbackFees.activationPrice ?? undefined,
-                        cancellationPrice: planFees.cancellationPrice ?? fallbackFees.cancellationPrice ?? undefined,
                     });
                     console.log(`[Free Mobile] Forfait détecté: ${planData.planName} - ${planData.dataGb}Go - ${planData.price}€`);
                 }

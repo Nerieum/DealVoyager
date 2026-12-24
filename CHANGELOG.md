@@ -2,6 +2,17 @@
 
 Toutes les modifications notables de ce projet sont documentées ici.
 
+## [2.5.1] - 2026-12-24
+
+### Frais
+
+- **Une source officielle par opérateur** - Chaque frais est lu dans une phrase précise du document tarifaire, du récapitulatif contractuel ou du panier. L'ancienne recherche générique prenait le premier « frais » venu, par exemple celui d'une option montre connectée chez RED.
+- **« Sans engagement » ne vaut plus « résiliation gratuite »** - France Téléphone facture 49 € à la résiliation et 10 € à l'activation : le site affichait 0 €.
+- **Montants corrigés** - Free 10 € de SIM, TeleCoop 15 €, Nordnet 10 €, Sosh, Coriolis et Lycamobile 10 € d'activation, RED 0 €.
+- Un frais que l'opérateur ne publie pas reste « non communiqué » au lieu de passer à 0 €.
+- **TeleCoop** - Les prix, jusqu'ici écrits dans le code, sont lus sur la page.
+- `/admin` signale une source de frais devenue illisible.
+
 ## [2.5.0] - 2026-12-24
 
 ### Collecte
