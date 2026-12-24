@@ -66,7 +66,7 @@ export default defineNuxtConfig({
           content:
             "Les forfaits des opérateurs français comparés sur 12 mois, frais compris, sans lien affilié.",
         },
-        { property: "og:image", content: "https://deal.doalo.fr/og.png" },
+        { property: "og:image", content: "https://deal.doalo.fr/og.png?v=2" },
         { property: "og:image:width", content: "1200" },
         { property: "og:image:height", content: "630" },
         { name: "twitter:card", content: "summary_large_image" },
@@ -75,8 +75,10 @@ export default defineNuxtConfig({
         {
           rel: "icon",
           type: "image/svg+xml",
-          href: "/favicon.svg",
+          // Le numéro force les navigateurs à oublier l'ancienne icône.
+          href: "/favicon.svg?v=2",
         },
+        { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       ],
     },
   },

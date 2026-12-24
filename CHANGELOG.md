@@ -2,6 +2,10 @@
 
 Toutes les modifications notables de ce projet sont documentées ici.
 
+## [2.7.1] - 2026-12-24
+
+- **Icône et image de partage** - L'icône d'onglet reprend l'avion en papier du logo, avec une version pour l'écran d'accueil des iPhone. L'image affichée quand on partage le site suit le nouveau design.
+
 ## [2.7.0] - 2026-12-24
 
 - **Nouveau design** - Papier découpé jaune, bleu et rose, sur toutes les pages, avec un thème sombre « vol de nuit ». L'accueil commence par une question : combien de Go ? Un avion se charge de bagages à mesure que le curseur monte.
