@@ -2,6 +2,11 @@
 
 Toutes les modifications notables de ce projet sont documentées ici.
 
+## [2.8.0] - 2026-12-26
+
+- **Carrefour Mobile** - 20e opérateur du comparateur : trois forfaits 4G sur le réseau Orange, au prix prélevé, sans déduire la cagnotte réservée au Club Carrefour.
+- **Frais officiels** - Activation et résiliation lues dans le récapitulatif contractuel de Carrefour Mobile. L'envoi postal de la SIM, facturé en plus sans montant trouvé, n'est pas compté.
+
 ## [2.7.2] - 2026-12-24
 
 - **Discord** - L'accueil montre une vraie capture d'une alerte d'Opaline à la place de l'exemple dessiné. Les alertes du bot prennent le jaune du nouveau design.

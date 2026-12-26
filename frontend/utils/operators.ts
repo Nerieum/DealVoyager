@@ -16,6 +16,7 @@ export const operatorBrands: Record<string, OperatorBrand> = {
   "NRJ Mobile": { color: "#f00023", logo: "/operators/nrj.svg" },
   "Auchan Telecom": { color: "#d6180b", logo: "/operators/auchan.svg" },
   "Cdiscount Mobile": { color: "#3732ff", logo: "/operators/cdiscount.png" },
+  "Carrefour Mobile": { color: "#1e5bc6", logo: "/operators/carrefour.svg" },
   "Syma Mobile": { color: "#ec1c24", logo: "/operators/syma.svg" },
   Lebara: { color: "#2d29dc", logo: "/operators/lebara.svg" },
   Lycamobile: { color: "#00d473", logo: "/operators/lyca.png" },

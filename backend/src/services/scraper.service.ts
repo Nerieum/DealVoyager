@@ -17,6 +17,7 @@ import { freeMobileScrapeLogic } from './scrapers/free.scraper';
 import { youPriceScrapeLogic } from './scrapers/youprice.scraper';
 import { coriolisScrapeLogic } from './scrapers/coriolis.scraper';
 import { laPosteMobileScrapeLogic } from './scrapers/laposte.scraper';
+import { carrefourMobileScrapeLogic } from './scrapers/carrefour.scraper';
 import { auchanTelecomScrapeLogic } from './scrapers/auchan.scraper';
 import { nrjMobileScrapeLogic } from './scrapers/nrj.scraper';
 import { cdiscountMobileScrapeLogic } from './scrapers/cdiscount.scraper';
@@ -125,6 +126,15 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
     networks: ['Bouygues Telecom'],
     minOffers: 4,
     scrapeFunction: cdiscountMobileScrapeLogic,
+  },
+  {
+    name: 'Carrefour Mobile',
+    // Page rendue côté client : le HTML servi ne contient aucune offre.
+    url: 'https://forfait-mobile.carrefour.fr/index.html',
+    mode: 'browser',
+    networks: ['Orange'],
+    minOffers: 2,
+    scrapeFunction: carrefourMobileScrapeLogic,
   },
   {
     name: 'Syma Mobile',

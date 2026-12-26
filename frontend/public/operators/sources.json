@@ -105,6 +105,11 @@
       "slug": "reglo",
       "file": "reglo.svg",
       "source": "https://www.reglomobile.fr/assets/images/logoRegloMobile.svg"
+    },
+    {
+      "slug": "carrefour",
+      "file": "carrefour.svg",
+      "source": "https://forfait-mobile.carrefour.fr/index.html"
     }
   ]
 }

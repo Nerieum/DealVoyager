@@ -7,6 +7,7 @@ import { discoverFreePlanUrls } from './free.scraper';
 import { parseBAndYouText } from './byou.scraper';
 import { parseLebaraStructuredData, parseLebaraText } from './lebara.scraper';
 import { auchanBrand } from './auchan.scraper';
+import { parseCarrefourText } from './carrefour.scraper';
 import { cdiscountBrand } from './cdiscount.scraper';
 import { parseEiTelecomText } from './ei-telecom';
 import { nrjBrand } from './nrj.scraper';
@@ -17,8 +18,8 @@ import { parseTelecoopText } from './telecoop.scraper';
 import { extractVisibleTextFromHtml } from './utils';
 
 test('le registre contient 19 opérateurs uniques et complets', () => {
-  assert.equal(operatorDefinitions.length, 19);
-  assert.equal(new Set(operatorDefinitions.map((definition) => definition.name)).size, 19);
+  assert.equal(operatorDefinitions.length, 20);
+  assert.equal(new Set(operatorDefinitions.map((definition) => definition.name)).size, 20);
   for (const definition of operatorDefinitions) {
     assert.ok(definition.url.startsWith('https://'));
     assert.ok(definition.networks.length > 0);
@@ -26,7 +27,7 @@ test('le registre contient 19 opérateurs uniques et complets', () => {
   }
 });
 
-test('les 19 opérateurs sont associés à leurs réseaux MNO', () => {
+test('les 20 opérateurs sont associés à leurs réseaux MNO', () => {
   const expectedNetworks = new Map<string, readonly string[]>([
     ['Sosh', ['Orange']],
     ['RED by SFR', ['SFR']],
@@ -38,6 +39,7 @@ test('les 19 opérateurs sont associés à leurs réseaux MNO', () => {
     ['NRJ Mobile', ['Bouygues Telecom']],
     ['Auchan Telecom', ['Bouygues Telecom']],
     ['Cdiscount Mobile', ['Bouygues Telecom']],
+    ['Carrefour Mobile', ['Orange']],
     ['Syma Mobile', ['SFR']],
     ['Lebara', ['SFR']],
     ['Lycamobile', ['Bouygues Telecom']],
@@ -294,6 +296,36 @@ test('Cdiscount lit « 13 / 99 / /mois » et ignore le smartphone affiché plus 
     29,99 €
   `, cdiscountBrand);
   assert.deepEqual(summarize(plans), [[10, 7.99, '4G', 10, 1], [200, 13.99, '5G', 35, 1]]);
+});
+
+test('Carrefour : le prix prélevé, pas celui après cagnotte', () => {
+  const plans = parseCarrefourText(`
+    Nos forfaits mobile sans engagement
+    Forfait Mini
+    20 Go
+    6,90\u00a0€
+    / mois
+    Sans engagement
+    1€ / mois cagnotté sur votre Cagnotte Club Carrefour
+    20 Go depuis la France
+    Réseau mobile 4G Orange
+    12 Go depuis la Zone Europe et DOM
+    Choisir ce forfait
+    *Soit 5,90\u00a0€ chaque mois (6,90\u00a0€ facturés pour le forfait, puis 1€ reversé sur votre Cagnotte Club)
+    Forfait Méga
+    300 Go
+    14,90\u00a0€
+    / mois
+    3€ / mois cagnotté sur votre Cagnotte Club Carrefour
+    300 Go depuis la France
+    Réseau mobile 4G Orange
+    25 Go depuis la Zone Europe et DOM
+    Choisir ce forfait
+  `);
+  assert.deepEqual(plans.map((plan) => [plan.planName, plan.dataGb, plan.price, plan.network, plan.networkGeneration, plan.dataEuGb]), [
+    ['Forfait Mini 20 Go', 20, 6.9, 'Orange', '4G', 12],
+    ['Forfait Méga 300 Go', 300, 14.9, 'Orange', '4G', 25],
+  ]);
 });
 
 test('NRJ et Auchan bornent chaque offre à sa carte', () => {

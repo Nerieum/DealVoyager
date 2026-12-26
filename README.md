@@ -20,7 +20,7 @@ Il scrape automatiquement les prix des opérateurs (MNO/MVNO), puis les classe a
 
 ## Fonctionnalités principales
 
-- **Scraping automatisé et contrôlé** : Crawlee + Playwright/Cheerio pour 19 opérateurs, avec retries, sessions, limites de concurrence, détection des blocages et validation avant sauvegarde. Cron horaire, déclenchement manuel, détection 4G/5G et Data Europe/DOM.
+- **Scraping automatisé et contrôlé** : Crawlee + Playwright/Cheerio pour 20 opérateurs, avec retries, sessions, limites de concurrence, détection des blocages et validation avant sauvegarde. Cron horaire, déclenchement manuel, détection 4G/5G et Data Europe/DOM.
 - **Classement transparent sur 1 an** : tri basé sur le coût annuel total, avec prix mensuel x 12, carte SIM, frais d'activation et frais de résiliation. Score euro/Go calculé.
 - **Design néobrutaliste et dark mode** : interface avec bordures épaisses, contrastes forts, ombres nettes et dark mode dynamique. Inclut une page 404 sur-mesure.
 - **Filtrage avancé** : slider interactif de 0 à 500 Go, saisie directe au Go près et filtre exclusif par réseau (Orange, SFR, Bouygues, Free).
@@ -46,6 +46,7 @@ Il scrape automatiquement les prix des opérateurs (MNO/MVNO), puis les classe a
 | **NRJ Mobile** | MVNO | Bouygues Telecom | Oui |
 | **Auchan Telecom** | MVNO | Bouygues Telecom | Oui |
 | **Cdiscount Mobile** | MVNO | Bouygues Telecom | Oui |
+| **Carrefour Mobile** | MVNO | Orange | Oui |
 | **Syma Mobile** | MVNO | SFR | Oui |
 | **Lebara** | MVNO | SFR | Oui |
 | **Lycamobile** | MVNO | Bouygues Telecom | Oui |
@@ -277,6 +278,7 @@ Deal-Voyager/
 │   │   │       ├── nrj.scraper.ts
 │   │   │       ├── auchan.scraper.ts
 │   │   │       ├── cdiscount.scraper.ts
+│   │   │       ├── carrefour.scraper.ts
 │   │   │       ├── syma.scraper.ts
 │   │   │       ├── lebara.scraper.ts
 │   │   │       ├── lycamobile.scraper.ts

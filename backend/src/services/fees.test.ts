@@ -65,8 +65,14 @@ test('La Poste, B&You et YouPrice : le bon montant parmi plusieurs', async () =>
     { simPrice: 1.99, activationPrice: 5 });
 });
 
+test('Carrefour : 5 € d’activation, SIM comprise', async () => {
+  assert.deepEqual(await readFees('Carrefour Mobile', `Frais d’activation 5 € de frais d'activation de la carte SIM/eSIM (paiement à la commande) pour la souscription d'un forfait seul.
+    Pour la carte SIM expédiée par voie postale, des frais d'envoi s'ajoutent aux frais d'activation. Les offres Carrefour Mobile sont sans engagement de durée.`),
+    { simPrice: 0, activationPrice: 5, cancellationPrice: 0 });
+});
+
 test('une phrase disparue donne « inconnu », jamais 0', async () => {
-  for (const operator of ['Free Mobile', 'La Poste Mobile', 'NRJ Mobile', 'Syma Mobile', 'Nordnet', 'France Téléphone', 'B&You', 'Lycamobile', 'Coriolis']) {
+  for (const operator of ['Free Mobile', 'La Poste Mobile', 'NRJ Mobile', 'Carrefour Mobile', 'Syma Mobile', 'Nordnet', 'France Téléphone', 'B&You', 'Lycamobile', 'Coriolis']) {
     assert.deepEqual(await readFees(operator, 'Page en maintenance', '<p>Page en maintenance</p>'),
       { simPrice: null, activationPrice: null, cancellationPrice: null }, operator);
   }

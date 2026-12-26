@@ -153,6 +153,17 @@ export const feeReaders: Readonly<Record<string, FeeReader>> = {
   'Auchan Telecom': eiTelecomFees('https://www.auchantelecom.fr/pdf/auchan-telecom-cgs.pdf'),
   'Cdiscount Mobile': eiTelecomFees('https://cdiscountmobile.cdiscount.com/pdf/cdiscount-mobile-cgs.pdf'),
 
+  'Carrefour Mobile': async ({ read }) => {
+    const summary = await read('https://app.forfait-mobile.carrefour.fr/static/files/Recapitulatif_contractuel_Carrefour_Mobile_MINI_MAXI_MEGA.pdf');
+    // L'envoi postal de la SIM est en plus, sans montant publié ; l'eSIM et l'achat en magasin l'évitent.
+    const activation = /(\d+(?:,\d+)?) ?€ de frais d'activation de la carte SIM\/eSIM/i;
+    return {
+      simPrice: freeIf(summary, activation),
+      activationPrice: amount(summary, activation),
+      cancellationPrice: freeIfUnlisted(summary, activation, CANCELLATION_FEE),
+    };
+  },
+
   'Syma Mobile': async ({ read }) => {
     const brochure = await read('https://api.symamobile.com/fr_FR/docs/legal/dl/brochure-tarifaire-forfaits-sans-engagement-symamobile.pdf');
     const sim = /livraison ou retrait de SIM ?: (\d+(?:,\d+)?) ?€/i;
