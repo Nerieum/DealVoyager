@@ -47,7 +47,7 @@ useHead({
         <NuxtLink to="/frais">Frais</NuxtLink>
         <NuxtLink to="/#methode">Méthode</NuxtLink>
         <NuxtLink to="/#discord">Discord</NuxtLink>
-        <DarkModeSwitch inline />
+        <DarkModeSwitch />
       </nav>
     </header>
 

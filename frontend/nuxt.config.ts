@@ -6,8 +6,6 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   modules: ["@nuxtjs/color-mode"],
   css: [
-    "@fontsource-variable/outfit",
-    "@fontsource-variable/space-grotesk",
     "@fontsource/londrina-solid/latin-400.css",
     "@fontsource/londrina-solid/latin-900.css",
     "@fontsource-variable/atkinson-hyperlegible-next/wght.css",
@@ -45,12 +43,12 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: "fr" },
-      title: "Deal-Voyager - Ton Forfait, Ton Choix",
+      title: "Comparateur de forfaits mobiles, frais compris - Deal Voyager",
       meta: [
         {
           name: "description",
           content:
-            "Le seul comparateur de forfaits mobiles français qui classe vos offres au centime près, sans partenariat, sans pub, sans bullshit. Juste les vrais prix.",
+            "Les forfaits mobiles français classés par coût sur 12 mois : abonnement, carte SIM, activation et résiliation. Prix relevés toutes les heures.",
         },
         { name: "theme-color", content: "#ffd60a" },
         { property: "og:type", content: "website" },

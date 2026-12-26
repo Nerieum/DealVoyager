@@ -53,3 +53,9 @@ model DiscordSubscription {
 
   @@unique([guildId, channelId])
 }
+
+// Salons où le bot signale les pannes de collecte (/pannes-setup)
+model OutageChannel {
+  channelId String   @id
+  createdAt DateTime @default(now())
+}

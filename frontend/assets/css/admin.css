@@ -1,0 +1,582 @@
+/* Administration : le papier découpé du site, en plus dense. */
+.admin {
+  --ok: #0b6b3c;
+  font-size: 17px;
+}
+.dark .admin {
+  --ok: #7fe3b0;
+}
+.admin svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+.admin small {
+  color: var(--muted-text);
+  font: 400 15px/1.35 "Atkinson Hyperlegible Next Variable", sans-serif;
+}
+.admin > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.admin button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.admin-spin {
+  animation: admin-spin 1s linear infinite;
+}
+@keyframes admin-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-spin {
+    animation-duration: 4s;
+  }
+}
+
+/* En-tête */
+.admin-header {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  background: var(--backdrop);
+}
+.admin-header > div {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 76px;
+}
+.admin-header h1 {
+  font: 400 34px/1 var(--font-title);
+}
+.admin-back,
+.admin-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+.admin-back {
+  min-height: 44px;
+  text-decoration: underline;
+}
+.admin-status {
+  margin-left: auto;
+}
+
+/* Les quatre chiffres */
+.admin-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-block: 10px 38px;
+}
+.admin-figures > div {
+  --fill: var(--paper);
+  --cut: polygon(0 5px, 100% 0, calc(100% - 5px) 100%, 4px calc(100% - 4px));
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 18px 20px;
+}
+.admin-figures > div:nth-child(even) {
+  --cut: polygon(5px 0, calc(100% - 4px) 5px, 100% calc(100% - 5px), 0 100%);
+}
+.admin-figures dd {
+  color: var(--price);
+  font: 400 44px/1.05 var(--font-title);
+}
+.admin-figures .admin-figure-date {
+  font-size: 27px;
+  line-height: 46px;
+}
+
+/* La collecte */
+.admin-collector {
+  --fill: var(--sheet);
+  --cut: polygon(0 7px, 100% 0, calc(100% - 6px) 100%, 5px calc(100% - 6px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 30px;
+  padding: 24px 26px;
+}
+.admin-collector h2,
+.admin-dialog h2 {
+  font: 400 29px/1.1 var(--font-title);
+}
+.admin-collector p {
+  margin-top: 4px;
+}
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+}
+.admin .poster-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  margin: 0;
+  padding: 10px 18px;
+}
+.admin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+:is(
+  .admin-figures > div,
+  .admin-collector,
+  .admin-views button,
+  .admin-filters button,
+  .admin-operator,
+  .admin-fairplay,
+  .admin-outcome,
+  .admin-notification p
+) {
+  position: relative;
+  isolation: isolate;
+}
+:is(
+  .admin-figures > div,
+  .admin-collector,
+  .admin-views button,
+  .admin-filters button,
+  .admin-operator,
+  .admin-fairplay,
+  .admin-outcome,
+  .admin-notification p
+)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--fill);
+  clip-path: var(--cut);
+}
+
+/* Les deux vues */
+.admin-views {
+  display: flex;
+  gap: 8px;
+  margin: 44px 0 26px;
+}
+.admin-views button,
+.admin-filters button {
+  --fill: var(--sheet);
+  --cut: polygon(0 3px, 100% 0, calc(100% - 3px) 100%, 3px calc(100% - 2px));
+  min-height: 46px;
+  padding: 8px 18px;
+  font-weight: 600;
+}
+.admin-views button {
+  min-height: 54px;
+  padding-inline: 22px;
+  font: 400 25px/1 var(--font-title);
+}
+:is(.admin-views, .admin-filters) button:hover {
+  --fill: var(--sheet-hover);
+}
+:is(.admin-views, .admin-filters) button[aria-pressed="true"] {
+  --fill: var(--yellow);
+  color: var(--ink);
+}
+.admin-views button[aria-pressed="true"] {
+  --fill: var(--blue);
+  color: #fff;
+}
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-bottom: 18px;
+}
+.admin-toolbar .admin-input {
+  flex: 0 1 380px;
+}
+.admin-filters {
+  display: flex;
+  gap: 8px;
+}
+.admin-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1.5px solid #7b869c;
+  background: var(--paper);
+  color: var(--text);
+}
+.admin-input::placeholder {
+  color: var(--muted-text);
+  opacity: 1;
+}
+.admin-empty {
+  padding: 40px 0;
+  font-size: 19px;
+}
+
+/* Un opérateur par feuille */
+.admin-operators {
+  display: grid;
+  gap: 12px;
+}
+.admin-operator {
+  --fill: var(--sheet);
+  --cut: polygon(0 4px, 100% 0, calc(100% - 4px) 100%, 3px calc(100% - 4px));
+  padding: 14px 22px;
+}
+.admin-operator:nth-child(even) {
+  --cut: polygon(4px 0, calc(100% - 3px) 4px, 100% calc(100% - 4px), 0 100%);
+}
+.admin-operator-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px 236px;
+  gap: 14px 28px;
+  align-items: center;
+}
+.admin-operator h3 button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 48px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+}
+.admin-operator h3 small {
+  display: block;
+}
+.admin-operator .operator-logo {
+  width: 76px;
+  height: 40px;
+}
+.admin-chevron {
+  transform: rotate(-90deg);
+}
+[aria-expanded="true"] > .admin-chevron {
+  transform: none;
+}
+.admin-fees {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  line-height: 1.3;
+}
+.admin-fees dt {
+  color: var(--muted-text);
+  font-size: 15px;
+}
+.admin-fees dd {
+  font-weight: 700;
+}
+.admin-operator-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 20px;
+}
+.admin-fees-form {
+  grid-column: 2 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto;
+  align-items: end;
+}
+.admin-fees-form label {
+  font-size: 15px;
+}
+.admin-fees-form .admin-input {
+  display: block;
+  margin-top: 4px;
+  font-size: 17px;
+}
+.admin-fees-form p {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  color: var(--muted-text);
+  font-size: 15px;
+}
+.admin-fairplay {
+  --fill: var(--paper);
+  --cut: polygon(0 2px, 100% 0, calc(100% - 3px) 100%, 2px calc(100% - 2px));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 128px;
+  min-height: 44px;
+  color: var(--ok);
+  font-weight: 700;
+}
+.admin-fairplay[aria-checked="false"] {
+  --fill: var(--pink);
+  color: #fff;
+}
+.admin-warning {
+  display: flex;
+  gap: 8px;
+  padding-top: 10px;
+  color: var(--warning);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Tableaux */
+.admin-plans {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  text-align: left;
+}
+.admin-plans thead th {
+  padding: 8px 12px;
+  color: var(--muted-text);
+  font-size: 15px;
+  font-weight: 400;
+}
+.admin-plans tbody :is(th, td) {
+  padding: 10px 12px;
+  border-top: 1.5px solid var(--paper);
+  vertical-align: top;
+}
+.admin-plans tbody th {
+  font-weight: 600;
+}
+.admin-plans tr > :first-child {
+  padding-left: 0;
+}
+.admin-plans:not(.admin-outcomes) tr > :last-child {
+  padding-right: 0;
+  text-align: right;
+}
+.admin-outcomes tbody :is(th, td) {
+  border-color: var(--sheet-hover);
+}
+.admin-outcomes th small {
+  display: block;
+  max-width: 62ch;
+  overflow-wrap: anywhere;
+}
+.admin-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px 40px;
+  margin-bottom: 14px;
+}
+.admin-run dl {
+  display: flex;
+  gap: 32px;
+}
+.admin-run dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.admin-run dt {
+  font-size: 15px;
+}
+.admin-run dd {
+  font: 400 32px/1.1 var(--font-title);
+}
+.admin-outcome {
+  --cut: polygon(0 2px, 100% 0, calc(100% - 3px) 100%, 2px calc(100% - 2px));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ok);
+  font-weight: 700;
+}
+.admin-outcome:not([data-status="success"]) {
+  --fill: var(--pink);
+  padding: 3px 10px;
+  color: #fff;
+}
+.admin-outcome[data-status="partial"] {
+  --fill: var(--yellow);
+  color: var(--ink);
+}
+
+/* Confirmation et messages */
+.admin-dialog {
+  width: min(460px, calc(100% - 32px));
+  margin: auto;
+  padding: 34px 32px 30px;
+  background: var(--paper);
+  color: var(--text);
+  clip-path: polygon(0 10px, 100% 0, calc(100% - 8px) 100%, 7px calc(100% - 8px));
+}
+.admin-dialog::backdrop {
+  background: rgb(10 19 53 / 0.7);
+}
+.admin-dialog p {
+  margin: 10px 0 22px;
+}
+.admin-dialog label {
+  font-weight: 600;
+}
+.admin-dialog .admin-input {
+  margin: 6px 0 22px;
+}
+.admin-dialog .poster-button {
+  --fill: var(--pink);
+  color: #fff;
+}
+.admin-notification {
+  position: fixed;
+  z-index: 20;
+  right: 24px;
+  bottom: 24px;
+  left: 24px;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.admin-notification p {
+  --fill: var(--ink);
+  --cut: polygon(0 4px, 100% 0, calc(100% - 4px) 100%, 3px calc(100% - 4px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  padding: 10px 10px 10px 20px;
+  color: #fff;
+  font-weight: 600;
+  pointer-events: auto;
+}
+.dark .admin-notification p {
+  --fill: var(--sky);
+  color: var(--ink);
+}
+.admin .admin-notification p[data-type="error"] {
+  --fill: var(--pink);
+  color: #fff;
+}
+.admin-notification button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+@media (max-width: 1100px) {
+  .admin-operator-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .admin-operator-row > .admin-fees {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 760px) {
+  .admin-header > div {
+    gap: 14px;
+    min-height: 66px;
+  }
+  .admin-header h1 {
+    margin-right: auto;
+    font-size: 28px;
+  }
+  .admin-version,
+  .admin-status {
+    display: none;
+  }
+  .admin-figures {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .admin-figures > div {
+    padding: 14px 15px;
+  }
+  .admin-figures dd {
+    font-size: 34px;
+  }
+  .admin-figures .admin-figure-date {
+    font-size: 21px;
+    line-height: 1.2;
+  }
+  .admin-toolbar .admin-input {
+    flex-basis: 100%;
+  }
+  .admin-views button {
+    flex: 1;
+    padding-inline: 10px;
+    font-size: 22px;
+  }
+  .admin-operator {
+    padding: 12px 16px 14px;
+  }
+  .admin-operator-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-operator-row > .admin-fees {
+    grid-row: auto;
+  }
+  .admin-operator-actions {
+    justify-content: space-between;
+  }
+  .admin-fees-form p {
+    grid-row: auto;
+  }
+  .admin-fees-form .poster-button {
+    grid-column: 1 / 3;
+  }
+  .admin-run dl {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  /* Chaque ligne de tableau devient une petite fiche. */
+  .admin-plans thead {
+    display: none;
+  }
+  .admin-plans,
+  .admin-plans tbody {
+    display: block;
+  }
+  .admin-plans tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 12px;
+    padding: 14px 0;
+    border-top: 1.5px solid var(--paper);
+  }
+  .admin-outcomes tr {
+    border-color: var(--sheet-hover);
+  }
+  .admin-plans tbody :is(th, td),
+  .admin-plans:not(.admin-outcomes) tr > :last-child {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .admin-plans tbody th {
+    grid-column: 1 / -1;
+  }
+  .admin-plans td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted-text);
+    font-size: 15px;
+  }
+}

@@ -1,5 +1,5 @@
 # Stage 1: Build & Prune
-FROM --platform=linux/amd64 node:24-slim AS builder
+FROM --platform=linux/amd64 node:26-slim AS builder
 
 WORKDIR /app
 

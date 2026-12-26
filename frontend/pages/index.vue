@@ -152,20 +152,18 @@ const discordInviteUrl = computed(() =>
       >
         <h2 id="results-title" class="sr-only">Les forfaits mobiles</h2>
         <div v-if="isLoading" class="poster-state" role="status">
-          <h3>On fait les comptes.</h3>
-          <p>Les offres arrivent, un instant…</p>
+          <h3>On fait les comptes…</h3>
         </div>
         <div v-else-if="dealError" class="poster-state" role="alert">
-          <h3>Les offres se font attendre.</h3>
-          <p>Impossible de récupérer les forfaits. Réessaie dans un instant.</p>
+          <h3>Les forfaits ne s'affichent pas.</h3>
+          <p>Le serveur n'a pas répondu. Réessaie dans un instant.</p>
           <button class="poster-button" @click="retryDeals">
             Réessayer
           </button>
         </div>
         <template v-else>
           <p v-if="operatorError" class="poster-service-notice" role="status">
-            Les réglages des opérateurs sont indisponibles. Les frais affichés
-            proviennent des offres collectées.
+            Certains frais et alertes de hausse peuvent manquer pour le moment.
           </p>
           <template v-if="starOffer">
             <ol id="offers" class="poster-offers">
@@ -200,15 +198,15 @@ const discordInviteUrl = computed(() =>
             <h3>
               {{
                 deals.length
-                  ? "Pas encore la bonne pioche."
-                  : "La table est encore vide."
+                  ? "Aucun forfait ne correspond."
+                  : "Aucun forfait pour le moment."
               }}
             </h3>
             <p>
               {{
                 deals.length
-                  ? "Essaie un autre volume de données ou retire un filtre."
-                  : "Aucun forfait disponible pour le moment. Reviens un peu plus tard."
+                  ? "Demande moins de Go ou retire un filtre."
+                  : "Les prix sont relevés toutes les heures. Reviens un peu plus tard."
               }}
             </p>
             <button
@@ -216,9 +214,9 @@ const discordInviteUrl = computed(() =>
               class="poster-button"
               @click="resetFilters"
             >
-              Réinitialiser mes critères</button
+              Effacer les filtres</button
             ><button v-else class="poster-button" @click="retryDeals">
-              Actualiser les offres
+              Actualiser
             </button>
           </div>
         </template>
@@ -242,10 +240,9 @@ const discordInviteUrl = computed(() =>
             >
           </p>
           <p>
-            On additionne les frais au prix du forfait. Quand un opérateur ne
-            les publie pas, on les estime : 10 € pour la carte SIM, 0 € pour
-            l'activation, 5 € pour la résiliation. La carte de l'offre indique
-            toujours ce qui est estimé.
+            Quand un opérateur ne publie pas un frais, on l'estime : 10&nbsp;€ pour
+            la carte SIM, 0&nbsp;€ pour l'activation, 5&nbsp;€ pour la résiliation. C'est
+            toujours indiqué sur l'offre.
           </p>
           <p>
             <NuxtLink to="/frais" class="poster-text-link"
@@ -261,9 +258,9 @@ const discordInviteUrl = computed(() =>
               qui offre le plus de données passe devant.
             </p>
             <p>
-              Une alerte signale les opérateurs privés du label Fairplay pour
-              leurs pratiques d'augmentation tarifaire. Leurs offres ne sont
-              jamais placées en tête s'il existe une alternative.
+              « Augmentation probable » signale un opérateur habitué aux hausses
+              de prix. Ses offres ne passent en tête que s'il n'y a rien
+              d'autre.
             </p>
           </details>
           <p class="poster-method-note">
@@ -283,8 +280,8 @@ const discordInviteUrl = computed(() =>
               Les alertes dans ton Discord
             </h2>
             <p>
-              Baisses de prix, nouveaux forfaits : le bot publie les alertes
-              directement dans ton salon Discord.
+              Invite le bot, puis tape /deal-setup dans le salon de ton choix.
+              Il y annonce les nouveaux forfaits et les changements de prix.
             </p>
             <a
               v-if="discordInviteUrl"

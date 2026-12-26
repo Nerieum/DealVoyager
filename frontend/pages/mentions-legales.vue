@@ -1,9 +1,9 @@
 <script setup lang="ts">
 const { umamiWebsiteId } = useRuntimeConfig().public
 useHead({
-  title: 'Mentions Légales - Deal-Voyager',
+  title: 'Mentions légales - Deal Voyager',
   meta: [
-    { name: 'description', content: 'Mentions légales du site Deal-Voyager, comparateur de forfaits mobiles.' }
+    { name: 'description', content: 'Mentions légales du site Deal Voyager, comparateur de forfaits mobiles.' }
   ]
 })
 </script>
@@ -16,7 +16,7 @@ useHead({
     <div class="poster-paper"><div class="poster-shell poster-legal-text">
         <section>
         <h2>Éditeur du site</h2>
-        <p>Le site <strong>DealVoyager</strong> est édité par :</p>
+        <p>Le site <strong>Deal Voyager</strong> est édité par :</p>
         <p>
           Association NERIEUM<br />
           Association à but non lucratif (Loi 1908)
@@ -47,13 +47,13 @@ useHead({
         <section>
         <h2>Présentation du site</h2>
         <p>
-        Le site <strong>DealVoyager</strong> est un comparateur en ligne permettant de consulter et comparer différentes offres de forfaits mobiles proposées par des opérateurs de télécommunications.
+        Le site <strong>Deal Voyager</strong> est un comparateur en ligne permettant de consulter et comparer différentes offres de forfaits mobiles proposées par des opérateurs de télécommunications.
         </p>
         <p>
         Les informations affichées sur le site sont fournies à titre informatif et peuvent évoluer à tout moment selon les modifications apportées par les opérateurs.
         </p>
         <p>
-        DealVoyager s'efforce de fournir des informations aussi exactes que possible, mais ne peut garantir l'exactitude ou l'actualité permanente des données présentées.
+        Deal Voyager s'efforce de fournir des informations aussi exactes que possible, mais ne peut garantir l'exactitude ou l'actualité permanente des données présentées.
         </p>
         </section>
         <section>
@@ -76,7 +76,7 @@ useHead({
         </section>
         <section>
         <h2>Responsabilité</h2>
-        <p>DealVoyager ne peut être tenu responsable :</p>
+        <p>Deal Voyager ne peut être tenu responsable :</p>
         <ul>
         <li>des modifications d'offres effectuées par les opérateurs</li>
         <li>des erreurs éventuelles dans les informations affichées</li>
@@ -86,7 +86,7 @@ useHead({
         </section>
         <section>
         <h2>Liens externes et affiliation</h2>
-        <p>Le site DealVoyager peut contenir des liens vers des sites externes appartenant à des opérateurs ou partenaires.</p>
+        <p>Le site Deal Voyager peut contenir des liens vers des sites externes appartenant à des opérateurs ou partenaires.</p>
         <p>
         Des <strong>liens d'affiliation</strong> pourront être proposés.
         Dans ce cas, lorsqu'un utilisateur clique sur ces liens et souscrit à une offre, une commission pourra être versée à l'éditeur du site, sans impact sur le prix payé par l'utilisateur.
@@ -96,7 +96,7 @@ useHead({
         <section>
         <h2>Propriété intellectuelle</h2>
         <p>
-        Les contenus propres au site DealVoyager (textes, design, interface, code, structure et logo) sont protégés par le droit de la propriété intellectuelle.
+        Les contenus propres au site Deal Voyager (textes, design, interface, code, structure et logo) sont protégés par le droit de la propriété intellectuelle.
         </p>
         <p>Toute reproduction ou diffusion sans autorisation est interdite.</p>
         <p>

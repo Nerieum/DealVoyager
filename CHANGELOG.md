@@ -2,6 +2,13 @@
 
 Toutes les modifications notables de ce projet sont documentées ici.
 
+## [2.9.0] - 2026-12-26
+
+- **Alertes de pannes** - `/pannes-setup` choisit le salon où le bot signale un opérateur illisible après 3 collectes ratées, puis son rétablissement. `/pannes-stop` arrête les messages. Ces commandes sont réservées au propriétaire du bot et remplacent la variable `DISCORD_ADMIN_CHANNEL_ID`.
+- **Administration** - Même organisation, avec le design du site, un thème sombre et une version mobile. Les frais lus chez l'opérateur s'affichent quand rien n'est saisi à la main, et la page signale un serveur injoignable.
+- **Textes** - Titre et description plus précis pour les moteurs de recherche. Méthode, messages d'erreur et bloc Discord raccourcis.
+- **Dépendances** - Crawlee 4, Node 26, polices et icônes à jour. Plus aucune alerte de sécurité connue côté site.
+
 ## [2.8.0] - 2026-12-26
 
 - **Carrefour Mobile** - 20e opérateur du comparateur : trois forfaits 4G sur le réseau Orange, au prix prélevé, sans déduire la cagnotte réservée au Club Carrefour.

@@ -6,7 +6,6 @@ import scrapeRouter from "./routes/scrape.router";
 import { scrapeOffers, closeActiveBrowser } from "./services/scraper.service";
 import prisma from "./lib/prisma";
 import { initDiscordBot } from "./discord";
-import schedule from "node-schedule";
 
 const app = express();
 const port = process.env.PORT || 3001;
@@ -41,15 +40,27 @@ app.get("/", (req: Request, res: Response) => {
   res.send("Hello from Deal-Voyager API!");
 });
 
-// Planification du scraping automatique toutes les heures
-schedule.scheduleJob("0 * * * *", () => {
+const HOUR_MS = 60 * 60_000;
+
+/** Lance la collecte au début de chaque heure. */
+function scheduleHourlyScrape() {
+  setTimeout(() => {
+    scheduleHourlyScrape();
+    runScheduledScrape();
+    // Une seconde de marge : un minuteur en avance relancerait la même heure.
+  }, HOUR_MS - (Date.now() % HOUR_MS) + 1_000);
+}
+
+function runScheduledScrape() {
   console.log(
     `Exécution du scraping planifié par Cron (${new Date().toLocaleTimeString("fr-FR")})...`,
   );
   scrapeOffers().catch((error) => {
     console.error('[CRON] La collecte planifiée a échoué :', error);
   });
-});
+}
+
+scheduleHourlyScrape();
 
 const server = app.listen(Number(port), "0.0.0.0", async () => {
   console.log(`Server is running on http://0.0.0.0:${port}`);

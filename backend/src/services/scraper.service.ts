@@ -1,6 +1,6 @@
-import { Configuration, NonRetryableError, ProxyConfiguration, log } from '@crawlee/core';
+import { MemoryStorageBackend, NonRetryableError, ProxyConfiguration, log } from '@crawlee/core';
 import { CheerioCrawler } from '@crawlee/cheerio';
-import { PlaywrightCrawler } from '@crawlee/playwright';
+import { PlaywrightCrawler, playwrightBrowserPool } from '@crawlee/playwright';
 import type { Page } from 'playwright';
 import prisma from '../lib/prisma';
 import type {
@@ -30,7 +30,7 @@ import { akeoHtmlScrapeLogic, akeoScrapeLogic } from './scrapers/akeo.scraper';
 import { nordnetScrapeLogic } from './scrapers/nordnet.scraper';
 import { franceTelephoneHtmlScrapeLogic, franceTelephoneScrapeLogic } from './scrapers/francetelephone.scraper';
 import { regloMobileScrapeLogic } from './scrapers/reglo.scraper';
-import { broadcastChanges, sendAdminAlert, type DealChange } from './discord.service';
+import { broadcastChanges, broadcastOutages, type DealChange } from './discord.service';
 import { feeReaders, readOperatorFees, type FeeContext } from './fees';
 import { DELETE_AFTER_MS, FailureTracker, readPending, stabilizePlan } from './quality';
 
@@ -217,7 +217,7 @@ export const operatorDefinitions: readonly OperatorDefinition[] = [
   },
 ] as const;
 
-let activeCrawler: PlaywrightCrawler | null = null;
+let activeBrowserPool: ReturnType<typeof playwrightBrowserPool> | null = null;
 let activeRun: Promise<ScrapeRunSummary> | null = null;
 let latestRunSummary: ScrapeRunSummary | null = null;
 const failureTracker = new FailureTracker();
@@ -226,16 +226,15 @@ export const isScrapeRunning = () => activeRun !== null;
 export const getLatestScrapeSummary = () => latestRunSummary;
 
 export const closeActiveBrowser = async () => {
-  const crawler = activeCrawler;
-  if (!crawler) return;
+  const browserPool = activeBrowserPool;
+  if (!browserPool) return;
 
   try {
-    crawler.autoscaledPool?.abort();
-    await crawler.browserPool?.destroy();
+    await browserPool.destroy();
   } catch (error) {
     console.error('[Crawlee] Erreur pendant la fermeture du navigateur :', error);
   } finally {
-    activeCrawler = null;
+    activeBrowserPool = null;
   }
 };
 
@@ -272,10 +271,8 @@ async function runScrape(): Promise<ScrapeRunSummary> {
   const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined;
   const extraArgs = splitEnvList(process.env.PLAYWRIGHT_ARGS, ' ');
 
-  const crawleeConfig = new Configuration({
-    persistStorage: false,
-    purgeOnStart: true,
-  });
+  // Rien à garder d'une collecte à l'autre : la file d'attente reste en mémoire.
+  const storageBackend = new MemoryStorageBackend();
 
   console.log(`[Crawlee] Démarrage de ${operatorDefinitions.length} opérateurs, concurrence HTTP ${maxConcurrency}, navigateur ${browserConcurrency}.`);
 
@@ -320,19 +317,17 @@ async function runScrape(): Promise<ScrapeRunSummary> {
       maxConcurrency,
       maxRequestRetries,
       requestHandlerTimeoutSecs: requestTimeoutSecs,
-      useSessionPool: true,
-      persistCookiesPerSession: true,
       proxyConfiguration,
-      requestHandler: async ({ request, body, response, session }) => {
+      storageBackend,
+      requestHandler: async ({ request, body: html, response, session }) => {
         const operatorName = String(request.userData.operatorName || '');
         const definition = definitionsByName.get(operatorName);
         if (!definition?.htmlScrapeFunction) throw new Error(`Extracteur HTTP introuvable : ${operatorName}`);
-        if (response.statusCode === 403 || response.statusCode === 429) {
+        if (response.status === 403 || response.status === 429) {
           session?.retire();
-          throw new Error(`BLOCKED_HTTP_${response.statusCode}`);
+          throw new Error(`BLOCKED_HTTP_${response.status}`);
         }
-        throwIfPageGone(response.statusCode, request.loadedUrl ?? request.url);
-        const html = typeof body === 'string' ? body : body.toString('utf8');
+        throwIfPageGone(response.status, request.loadedUrl ?? request.url);
         if (isBlockedContent(html)) {
           session?.retire();
           throw new Error('BLOCKED_PAGE_DETECTED');
@@ -360,7 +355,7 @@ async function runScrape(): Promise<ScrapeRunSummary> {
       failedRequestHandler: async ({ request }, error) => {
         console.warn(`[${String(request.userData.operatorName)}] HTTP insuffisant, repli vers Playwright : ${error.message}`);
       },
-    }, crawleeConfig);
+    });
     await httpCrawler.run(httpDefinitions.map((definition) => ({
       url: definition.url,
       uniqueKey: `http:${definition.name}`,
@@ -370,14 +365,7 @@ async function runScrape(): Promise<ScrapeRunSummary> {
 
   const browserDefinitions = operatorDefinitions.filter((definition) => !outcomeOperators.has(definition.name));
 
-  const crawler = new PlaywrightCrawler({
-    maxConcurrency: browserConcurrency,
-    maxRequestRetries,
-    requestHandlerTimeoutSecs: requestTimeoutSecs,
-    navigationTimeoutSecs: Math.min(requestTimeoutSecs, 60),
-    useSessionPool: true,
-    persistCookiesPerSession: true,
-    proxyConfiguration,
+  const browserPool = playwrightBrowserPool({
     launchContext: {
       launchOptions: {
         headless,
@@ -391,15 +379,22 @@ async function runScrape(): Promise<ScrapeRunSummary> {
         ],
       },
     },
-    browserPoolOptions: {
-      useFingerprints: true,
-      maxOpenPagesPerBrowser: browserConcurrency,
-      // Recycler Chromium régulièrement évite l'accumulation de mémoire
-      // (pages de checkout, PDF, scripts tiers) au fil des opérateurs.
-      retireBrowserAfterPageCount: BROWSER_RETIRE_AFTER_PAGES,
-      closeInactiveBrowserAfterSecs: 60,
-    },
-    preNavigationHooks: [async ({ page }, gotoOptions) => {
+    useFingerprints: true,
+    maxOpenPagesPerBrowser: browserConcurrency,
+    // Recycler Chromium régulièrement évite l'accumulation de mémoire
+    // (pages de checkout, PDF, scripts tiers) au fil des opérateurs.
+    retireBrowserAfterPageCount: BROWSER_RETIRE_AFTER_PAGES,
+    closeInactiveBrowserAfterSecs: 60,
+  });
+  const crawler = new PlaywrightCrawler({
+    maxConcurrency: browserConcurrency,
+    maxRequestRetries,
+    requestHandlerTimeoutSecs: requestTimeoutSecs,
+    navigationTimeoutSecs: Math.min(requestTimeoutSecs, 60),
+    proxyConfiguration,
+    storageBackend,
+    browserPool,
+    preNavigationHooks: [async ({ page, gotoOptions }) => {
       gotoOptions.waitUntil = 'domcontentloaded';
       await preparePage(page);
     }],
@@ -447,7 +442,8 @@ async function runScrape(): Promise<ScrapeRunSummary> {
     failedRequestHandler: async ({ request }, error) => {
       const operatorName = String(request.userData.operatorName || 'Inconnu');
       if (outcomeOperators.has(operatorName)) return;
-      const message = error instanceof Error ? error.message : String(error);
+      const message = (error instanceof Error ? error.message : String(error))
+        .replace(/^Detected a session error[^\n]*\n/, '');
       outcomes.push({
         operator: operatorName,
         // « Request blocked - received 403 status code. » est levé par Crawlee lui-même.
@@ -462,9 +458,9 @@ async function runScrape(): Promise<ScrapeRunSummary> {
       outcomeOperators.add(operatorName);
       console.error(`[${operatorName}] Collecte abandonnée : ${message}`);
     },
-  }, crawleeConfig);
+  });
 
-  activeCrawler = crawler;
+  activeBrowserPool = browserPool;
   try {
     await crawler.run(browserDefinitions.map((definition) => ({
       url: definition.url,
@@ -476,7 +472,8 @@ async function runScrape(): Promise<ScrapeRunSummary> {
       },
     })));
   } finally {
-    activeCrawler = null;
+    // Le navigateur est à nous : Crawlee ne le ferme pas en fin de collecte.
+    await closeActiveBrowser();
   }
 
   for (const definition of operatorDefinitions) {
@@ -524,11 +521,14 @@ async function deleteExpiredPlans() {
 }
 
 async function reportOperatorHealth(outcomes: readonly ScrapeOutcome[]) {
+  const down: ScrapeOutcome[] = [];
+  const recovered: string[] = [];
   for (const outcome of outcomes) {
     const event = failureTracker.record(outcome.operator, outcome.offers > 0);
-    if (event === 'down') await sendAdminAlert(`⚠️ **${outcome.operator}** : 3 collectes en échec d'affilée.\n${outcome.error ?? 'Cause inconnue'}`);
-    if (event === 'recovered') await sendAdminAlert(`✅ **${outcome.operator}** : la collecte fonctionne de nouveau.`);
+    if (event === 'down') down.push(outcome);
+    if (event === 'recovered') recovered.push(outcome.operator);
   }
+  await broadcastOutages(down, recovered);
 }
 
 async function preparePage(page: Page) {

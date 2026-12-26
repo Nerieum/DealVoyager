@@ -19,13 +19,13 @@ const goHome = () => clearError({ redirect: "/" });
     <section class="poster-shell poster-hero poster-error">
       <div>
         <h1 class="poster-headline">
-          {{ isNotFound ? "Perdu dans le réseau ?" : "Petit contretemps." }}
+          {{ isNotFound ? "Perdu dans le réseau ?" : "Le site a calé." }}
         </h1>
         <p>
           {{
             isNotFound
               ? "Cette page n'existe pas ou a été résiliée sans préavis."
-              : "Le site a rencontré un problème. Réessaie dans un instant."
+              : "Réessaie dans un instant."
           }}
         </p>
         <button class="poster-button" @click="goHome">

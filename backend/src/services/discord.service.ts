@@ -2,6 +2,7 @@ import { DiscordAPIError, EmbedBuilder, RESTJSONErrorCodes, type TextChannel } f
 import { discordClient } from "../discord";
 import prisma from "../lib/prisma";
 import type { Prisma } from "../generated/prisma/client.js";
+import type { ScrapeOutcome } from "./scrapers/types";
 
 type Plan = Prisma.MobilePlanGetPayload<{}>;
 
@@ -11,6 +12,8 @@ export type DealChange =
 
 const SITE_URL = "https://deal.doalo.fr";
 const EMBED_COLOR = 0xffd60a;
+const OUTAGE_COLOR = 0xdf1160;
+const RECOVERED_COLOR = 0x2e9e5b;
 // Limite de Discord : 4096 caractères par description.
 const MAX_LINES = 15;
 
@@ -54,25 +57,25 @@ export const broadcastChanges = async (changes: readonly DealChange[]) => {
     .setTimestamp();
 
   try {
-    for (const subscription of await prisma.discordSubscription.findMany()) {
-      await sendToSubscription(subscription, embed);
+    for (const { id, channelId } of await prisma.discordSubscription.findMany()) {
+      await sendToChannel(channelId, embed, () => prisma.discordSubscription.delete({ where: { id } }));
     }
   } catch (error) {
     console.error("[Discord] Lecture des abonnements impossible :", error);
   }
 };
 
-async function sendToSubscription(subscription: { id: number; channelId: string }, embed: EmbedBuilder) {
+async function sendToChannel(channelId: string, embed: EmbedBuilder, unsubscribe: () => Promise<unknown>) {
   try {
-    const channel = await discordClient.channels.fetch(subscription.channelId);
+    const channel = await discordClient.channels.fetch(channelId);
     if (channel?.isTextBased()) await (channel as TextChannel).send({ embeds: [embed] });
   } catch (error) {
     if (isUnreachableChannel(error)) {
-      await prisma.discordSubscription.delete({ where: { id: subscription.id } });
-      console.warn(`[Discord] Salon ${subscription.channelId} supprimé ou inaccessible : abonnement retiré.`);
+      await unsubscribe();
+      console.warn(`[Discord] Salon ${channelId} supprimé ou inaccessible : abonnement retiré.`);
       return;
     }
-    console.error(`[Discord] Envoi impossible au salon ${subscription.channelId} :`, error);
+    console.error(`[Discord] Envoi impossible au salon ${channelId} :`, error);
   }
 }
 
@@ -82,15 +85,45 @@ export const isUnreachableChannel = (error: unknown) =>
     error.code === RESTJSONErrorCodes.MissingAccess
   );
 
-/** Alerte d'exploitation, envoyée seulement si DISCORD_ADMIN_CHANNEL_ID est défini. */
-export const sendAdminAlert = async (message: string) => {
-  console.warn(`[Alerte] ${message}`);
-  const channelId = process.env.DISCORD_ADMIN_CHANNEL_ID;
-  if (!channelId || !discordClient.isReady()) return;
+/** Traduit l'erreur d'une collecte en phrase lisible dans Discord. */
+export function describeFailure({ status, error = "" }: Pick<ScrapeOutcome, "status" | "error">): string {
+  if (status === "blocked") return "son site refuse la collecte";
+  if (error.startsWith("PAGE_INTROUVABLE")) return "la page des offres n'existe plus à cette adresse";
+  const incomplete = error.match(/^Résultat incomplet : (\d+)\/(\d+)/);
+  if (incomplete) {
+    return incomplete[1] === "0"
+      ? "aucune offre lue, la page a sans doute changé"
+      : `${incomplete[1]} offre(s) lue(s) sur ${incomplete[2]} attendues, la page a sans doute changé`;
+  }
+  return error.split("\n")[0].slice(0, 200) || "cause inconnue";
+}
+
+export function buildOutageEmbed(down: readonly ScrapeOutcome[], recovered: readonly string[]): EmbedBuilder {
+  const lines = [
+    ...down.map((outcome) => `🔴 **${outcome.operator}** : ${describeFailure(outcome)}.`),
+    ...recovered.map((operator) => `🟢 **${operator}** : la collecte refonctionne.`),
+  ];
+  // Seuil d'échecs et délai de masquage : voir quality.ts.
+  if (down.length > 0) lines.push("", "3 collectes ratées d'affilée. Sans nouvelle lecture, ces offres quittent le site au bout de 6 h.");
+  return new EmbedBuilder()
+    .setTitle(down.length > 0 ? "Panne de collecte" : "Collecte rétablie")
+    .setColor(down.length > 0 ? OUTAGE_COLOR : RECOVERED_COLOR)
+    .setDescription(lines.join("\n"))
+    .setTimestamp();
+}
+
+/** Un seul message par collecte, dans les salons réglés avec /pannes-setup. */
+export const broadcastOutages = async (down: readonly ScrapeOutcome[], recovered: readonly string[]) => {
+  if (down.length === 0 && recovered.length === 0) return;
+  console.warn(`[Pannes] En panne : ${down.map(({ operator }) => operator).join(", ") || "aucun"}. Rétablis : ${recovered.join(", ") || "aucun"}.`);
+  if (!discordClient.isReady()) return;
+
+  const embed = buildOutageEmbed(down, recovered);
   try {
-    const channel = await discordClient.channels.fetch(channelId);
-    if (channel?.isTextBased()) await (channel as TextChannel).send(message.slice(0, 1900));
+    for (const { channelId } of await prisma.outageChannel.findMany()) {
+      await sendToChannel(channelId, embed, () => prisma.outageChannel.delete({ where: { channelId } }));
+    }
   } catch (error) {
-    console.error("[Discord] Alerte d'exploitation non envoyée :", error);
+    console.error("[Discord] Lecture des salons de pannes impossible :", error);
   }
 };

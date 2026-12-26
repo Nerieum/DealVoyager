@@ -1,5 +1,4 @@
 <script setup lang="ts">
-defineProps<{ inline?: boolean }>();
 const colorMode = useColorMode();
 
 const toggleTheme = () => {
@@ -10,11 +9,7 @@ const toggleTheme = () => {
 <template>
   <button
     @click="toggleTheme"
-    :class="
-      inline
-        ? 'poster-theme-switch'
-        : 'fixed top-4 right-4 z-50 p-3 neo-box rounded-full border-2 border-border flex items-center justify-center bg-card text-foreground hover:-translate-y-1 hover:bg-primary transition-all duration-200'
-    "
+    class="poster-theme-switch"
     title="Basculer le thème"
     aria-label="Basculer le thème clair ou sombre"
     type="button"

@@ -15,7 +15,7 @@ const title = "Frais de carte SIM, d'activation et de résiliation par opérateu
 const description =
   "Ce que chaque opérateur mobile français facture en plus du forfait, relevé sur ses documents officiels, avec le lien vers la source.";
 useSeoMeta({
-  title: `${title} - Deal-Voyager`,
+  title: `${title} - Deal Voyager`,
   description,
   ogTitle: title,
   ogDescription: description,
@@ -102,11 +102,11 @@ async function retry() {
     <div class="poster-paper"><div class="poster-shell">
 
     <div v-if="isLoading" class="poster-state" role="status">
-      <p>Les frais arrivent, un instant…</p>
+      <p>On fait les comptes…</p>
     </div>
     <div v-else-if="error || !rows.length" class="poster-state" role="alert">
-      <h2>Les frais se font attendre.</h2>
-      <p>Impossible de les récupérer. Réessaie dans un instant.</p>
+      <h2>Les frais ne s'affichent pas.</h2>
+      <p>Le serveur n'a pas répondu. Réessaie dans un instant.</p>
       <button class="poster-button" @click="retry">
         Réessayer
       </button>
